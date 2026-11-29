@@ -18,7 +18,6 @@ const MATCH_ID = process.env.NEXT_PUBLIC_MATCH_ID;
 
 // In-process lock: all concurrent cache-miss requests share one fetch promise
 // so only 1 sportapi.ai call fires per hour regardless of concurrent users.
-let _homeHourKey = -1;
 let _homeFetchPromise = null;
 
 export async function GET(request) {
@@ -80,15 +79,16 @@ async function getLiveBets() {
         if (cached?.data) {
             const parsed = JSON.parse(cached.data);
             if (parsed?.homeDayKey === currentDayKey && Array.isArray(parsed?.matches) && parsed.matches.length > 0) {
-                return filterStarted(parsed.matches);
+                const filtered = filterStarted(parsed.matches);
+                // Only use cache if enough matches remain; otherwise fall through and re-fetch
+                if (filtered.length >= 5) return filtered;
             }
         }
     } catch (_) {}
 
     // Cache miss — only one fetch allowed at a time per process.
     // All other concurrent requests wait on the same promise.
-    if (_homeHourKey !== currentDayKey || !_homeFetchPromise) {
-        _homeHourKey = currentDayKey;
+    if (!_homeFetchPromise) {
         _homeFetchPromise = (async () => {
             try {
                 const freshMatches = await getUpcomingMatches(20);
@@ -105,7 +105,7 @@ async function getLiveBets() {
                 ErrorReport(error);
                 return filterStarted(await getUpcomingMatches(20));
             } finally {
-                if (_homeHourKey === currentDayKey) _homeFetchPromise = null;
+                _homeFetchPromise = null;
             }
         })();
     }
