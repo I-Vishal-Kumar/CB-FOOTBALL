@@ -14,6 +14,7 @@ import { UserContext } from "@/app/helpers/UserContext";
 const JAZPAYS_MAX_DEPOSIT   = 50000;
 const WATCHPAY_MAX_DEPOSIT  = 50000;
 const ASTROPAY_MAX_DEPOSIT  = 50000;
+const OMNIPAY_MAX_DEPOSIT   = 50000;
 
 function Page() {
   //--------------------------------- popup handler ------------------------------------//
@@ -25,6 +26,7 @@ function Page() {
   const [jazpaysEnabled,   setJazpaysEnabled]   = useState(false);
   const [watchpayEnabled,  setWatchpayEnabled]  = useState(false);
   const [astropayEnabled,  setAstropayEnabled]  = useState(false);
+  const [omnipayEnabled,   setOmnipayEnabled]   = useState(false);
 
   // change the value of input box whenever user click any div
   const [inputValue, setInputValue] = useState("");
@@ -48,10 +50,12 @@ function Page() {
         const wp = !!body?.data?.watchpayPayin;
         const jp = !!body?.data?.jazpaysPayin;
         const ap = !!body?.data?.astropayPayin;
+        const op = !!body?.data?.omnipayPayin;
         setWatchpayEnabled(wp);
         setJazpaysEnabled(jp);
         setAstropayEnabled(ap);
-        setSelectedOption(ap ? "option6" : wp ? "option5" : jp ? "option1" : "option2");
+        setOmnipayEnabled(op);
+        setSelectedOption(op ? "option7" : ap ? "option6" : wp ? "option5" : jp ? "option1" : "option2");
       })
       .catch(() => {});
   }, []);
@@ -60,6 +64,26 @@ function Page() {
   const [selectedOption, setSelectedOption] = useState("option2");
   const handleOptionChange = (e) => {
     setSelectedOption(e.target.value);
+  };
+
+  const payWithOmnipay = async () => {
+    try {
+      const res = await fetch("/api/payment/omnipay/payin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ Amount: inputValue }),
+      });
+      const resBody = await res.json();
+      if (resBody?.status === 200 && resBody?.data?.pay_url) {
+        window.location.href = resBody.data.pay_url;
+      } else if (resBody?.status === 302) {
+        getAlert("redirect", resBody?.message || "session time out");
+      } else {
+        getAlert("opps", resBody?.message || "something went wrong");
+      }
+    } catch (error) {
+      getAlert("opps", "something went wrong");
+    }
   };
 
   const payWithAstropay = async () => {
@@ -131,7 +155,15 @@ function Page() {
       } else if (inputValue < 200  ){
         getAlert("opps", "Minimum deposit amount 200");
       } else {
-        if (selectedOption === "option6") {
+        if (selectedOption === "option7") {
+          if (!omnipayEnabled) {
+            getAlert("opps", "This payment channel is currently unavailable");
+          } else if (Number(inputValue) > OMNIPAY_MAX_DEPOSIT) {
+            getAlert("opps", `Maximum amount for Payment link 7 is ₹${OMNIPAY_MAX_DEPOSIT}`);
+          } else {
+            payWithOmnipay();
+          }
+        } else if (selectedOption === "option6") {
           if (!astropayEnabled) {
             getAlert("opps", "This payment channel is currently unavailable");
           } else if (Number(inputValue) > ASTROPAY_MAX_DEPOSIT) {
@@ -285,6 +317,25 @@ function Page() {
                   className=" py-2 w-[80%] ml-2 bg-transparent outline-none focus-within text-[.65rem] "
                 />{" "}
               </div>
+              {omnipayEnabled && (
+              <div
+                style={{ boxShadow: "0 2px 5px rgb(0,0,0,0.06)" }}
+                className="flex justify-between px-2 py-3 place-items-center mt-2 w-[98%] mr-auto ml-auto rounded-lg bg-white  "
+              >
+                <p className="text-[0.7rem] ">Payment link 7 (UPI · instant)</p>
+                <input
+                  type="radio"
+                  name="link"
+                  value="option7"
+                  checked={selectedOption === "option7"}
+                  onChange={handleOptionChange}
+                />
+              </div>
+              )}
+              {omnipayEnabled && selectedOption === "option7" && (
+                <p className="text-gray-600 text-xs pl-3">You will be taken to a secure UPI payment page. Your balance updates automatically once the payment succeeds.</p>
+              )}
+
               {astropayEnabled && (
               <div
                 style={{ boxShadow: "0 2px 5px rgb(0,0,0,0.06)" }}

@@ -84,7 +84,7 @@ async function getAllTransactions() {
                 },
                 {
                     Type: "gateway",
-                    Method: { $in: ["JazPays", "WatchPay", "AstroPay"] },
+                    Method: { $in: ["JazPays", "WatchPay", "AstroPay", "OmniPay"] },
                     Status: 0,
                     createdAt: { $gte: threeDaysAgo, $lte: endOfToday },
                 },

@@ -55,6 +55,11 @@ const GatewaySettings = ({ settings = {} }) => {
                 name="AstropayPayin"
                 defaultChecked={settings?.AstropayPayin !== false}
             />
+            <Toggle
+                label="OmniPay (Payment link 7)"
+                name="OmnipayPayin"
+                defaultChecked={settings?.OmnipayPayin !== false}
+            />
             <button
                 type="submit"
                 className="mt-3 w-full py-1.5 rounded-md bg-blue-600 text-white text-sm font-semibold"

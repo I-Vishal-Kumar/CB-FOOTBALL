@@ -1,0 +1,7 @@
+- generic [active] [ref=f4e1]:
+  - region "Notifications (F8)":
+    - list
+  - region "Notifications alt+T"
+  - status [ref=f4e2]:
+    - img "OMNI PAY" [ref=f4e4]
+    - generic [ref=f4e5]: Loading…

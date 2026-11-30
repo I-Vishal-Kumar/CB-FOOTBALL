@@ -1,0 +1,8 @@
+[   75787ms] [LOG] Realtime transactions subscription status: SUBSCRIBED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[   84584ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[  123449ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[  123624ms] [LOG] Realtime transactions subscription status: SUBSCRIBED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[  132394ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[  313104ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[  313327ms] [LOG] Realtime transactions subscription status: SUBSCRIBED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[  404668ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_CLOSED @ https://zbczgjlrflnrknwjnxmd.supabase.co/rest/v1/rpc/get_maintenance_status:1

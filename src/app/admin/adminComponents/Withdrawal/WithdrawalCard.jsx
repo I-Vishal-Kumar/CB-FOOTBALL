@@ -44,6 +44,8 @@ const WithdrawCard = ({ data, idx }) => {
                 ? "/api/payment/watchpay/payout"
                 : gateway === "astropay"
                 ? "/api/payment/astropay/payout"
+                : gateway === "omnipay"
+                ? "/api/payment/omnipay/payout"
                 : "/api/payment/jazpays/payout";
             const res = await fetch(url, {
                 method: "POST",
@@ -325,6 +327,14 @@ const WithdrawCard = ({ data, idx }) => {
                                     className="bg-green-600 disabled:bg-green-400 px-2 py-0.5 rounded-md text-white text-xs"
                                 >
                                     AstroPay
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => initiatePayout("omnipay")}
+                                    disabled={!isDocEditable || loading}
+                                    className="bg-orange-600 disabled:bg-orange-400 px-2 py-0.5 rounded-md text-white text-xs"
+                                >
+                                    OmniPay
                                 </button>
                                 <Button
                                     isDisabled={

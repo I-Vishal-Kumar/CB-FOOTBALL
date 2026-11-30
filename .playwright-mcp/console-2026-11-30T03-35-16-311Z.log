@@ -1,0 +1,10 @@
+[    7288ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ https://omnipay.click/mlg7k2p4:1
+[   27330ms] [LOG] Realtime transactions subscription status: SUBSCRIBED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[   33886ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[   34129ms] [LOG] Realtime transactions subscription status: SUBSCRIBED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[   39281ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[ 1411064ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[ 1411280ms] [LOG] Realtime transactions subscription status: SUBSCRIBED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[ 1435123ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[ 1618016ms] [LOG] Realtime transactions subscription status: CLOSED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1
+[ 1618196ms] [LOG] Realtime transactions subscription status: SUBSCRIBED @ https://omnipay.click/assets/useRealtimeTransactions-Cg-ZVUnx.js:1

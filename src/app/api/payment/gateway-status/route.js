@@ -21,10 +21,13 @@ export async function GET() {
         const astropayPayin = !!(process.env.ASTROPAY_MERCHANT_KEY) &&
                               process.env.ASTROPAY_PAYIN_ENABLED === "true" &&
                               (dbSettings?.AstropayPayin !== false);
+        const omnipayPayin  = !!(process.env.OMNIPAY_MCH_KEY) &&
+                              process.env.OMNIPAY_PAYIN_ENABLED === "true" &&
+                              (dbSettings?.OmnipayPayin !== false);
 
-        return NextResponse.json({ status: 200, data: { jazpaysPayin, watchpayPayin, astropayPayin } });
+        return NextResponse.json({ status: 200, data: { jazpaysPayin, watchpayPayin, astropayPayin, omnipayPayin } });
     } catch {
-        return NextResponse.json({ status: 200, data: { jazpaysPayin: true, watchpayPayin: true, astropayPayin: false } });
+        return NextResponse.json({ status: 200, data: { jazpaysPayin: true, watchpayPayin: true, astropayPayin: false, omnipayPayin: false } });
     }
 }
 

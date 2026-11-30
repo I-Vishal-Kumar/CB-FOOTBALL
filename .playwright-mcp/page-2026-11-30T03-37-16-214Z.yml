@@ -1,0 +1,316 @@
+- generic [ref=e1]:
+  - region "Notifications (F8)":
+    - list
+  - region "Notifications alt+T"
+  - generic [ref=e2]:
+    - link "Skip to content" [ref=e3] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Primary navigation" [ref=e4]:
+      - navigation "Merchant navigation" [ref=e5]:
+        - generic [ref=e6]:
+          - img "OMNI PAY" [ref=e7]
+          - generic [ref=e8]:
+            - paragraph [ref=e9]: OMNI PAY
+            - paragraph [ref=e10]: Merchant workspace
+        - textbox "Search menu" [ref=e13]:
+          - /placeholder: Search menu…
+        - list [ref=e15]:
+          - listitem [ref=e16]:
+            - link "dashboard Dashboard" [ref=e17] [cursor=pointer]:
+              - /url: /m5p7k3x
+              - img "dashboard" [ref=e19]
+              - generic [ref=e20]: Dashboard
+          - listitem [ref=e21]:
+            - link "analytics Analytics" [ref=e22] [cursor=pointer]:
+              - /url: /m8n2k4w7
+              - img "analytics" [ref=e24]
+              - generic [ref=e25]: Analytics
+          - listitem [ref=e26]:
+            - paragraph [ref=e27]: Merchants
+            - list [ref=e28]:
+              - listitem [ref=e29]:
+                - link "user Basic Information" [ref=e30] [cursor=pointer]:
+                  - /url: /m8f1k3p6
+                  - img "user" [ref=e32]
+                  - generic [ref=e33]: Basic Information
+              - listitem [ref=e34]:
+                - link "dollar Channel Pricing" [ref=e35] [cursor=pointer]:
+                  - /url: /m2c6q4k8
+                  - img "dollar" [ref=e37]
+                  - generic [ref=e38]: Channel Pricing
+              - listitem [ref=e39]:
+                - link "shield Reset Password" [ref=e40] [cursor=pointer]:
+                  - /url: /m4s9n2w7
+                  - img "shield" [ref=e42]
+                  - generic [ref=e43]: Reset Password
+          - listitem [ref=e44]:
+            - paragraph [ref=e45]: Orders
+            - list [ref=e46]:
+              - listitem [ref=e47]:
+                - link "arrow-down Pay-in Orders" [ref=e48] [cursor=pointer]:
+                  - /url: /m2i7w4n9
+                  - img "arrow-down" [ref=e50]
+                  - generic [ref=e51]: Pay-in Orders
+              - listitem [ref=e52]:
+                - link "arrow-up Pay-out Orders" [ref=e53] [cursor=pointer]:
+                  - /url: /m6o3k8p1
+                  - img "arrow-up" [ref=e55]
+                  - generic [ref=e56]: Pay-out Orders
+              - listitem [ref=e57]:
+                - link "clipboard Live Order Status" [ref=e58] [cursor=pointer]:
+                  - /url: /mps4k9x2
+                  - img "clipboard" [ref=e60]
+                  - generic [ref=e61]: Live Order Status
+          - listitem [ref=e62]:
+            - paragraph [ref=e63]: Settlement
+            - list [ref=e64]:
+              - listitem [ref=e65]:
+                - link "wallet Withdrawal" [ref=e66] [cursor=pointer]:
+                  - /url: /m3w7p9q1
+                  - img "wallet" [ref=e68]
+                  - generic [ref=e69]: Withdrawal
+              - listitem [ref=e70]:
+                - link "history History" [ref=e71] [cursor=pointer]:
+                  - /url: /m4s8k2p9
+                  - img "history" [ref=e73]
+                  - generic [ref=e74]: History
+              - listitem [ref=e75]:
+                - link "clipboard USDT Withdrawal Status" [ref=e76] [cursor=pointer]:
+                  - /url: /mwus5k8n3
+                  - img "clipboard" [ref=e78]
+                  - generic [ref=e79]: USDT Withdrawal Status
+          - listitem [ref=e80]:
+            - link "link Payment Links" [ref=e81] [cursor=pointer]:
+              - /url: /m7l3n9w1
+              - img "link" [ref=e83]
+              - generic [ref=e84]: Payment Links
+          - listitem [ref=e85]:
+            - link "users Apply as Agent" [ref=e86] [cursor=pointer]:
+              - /url: /mag8k3n7
+              - img "users" [ref=e88]
+              - generic [ref=e89]: Apply as Agent
+          - listitem [ref=e90]:
+            - link "message Telegram Bot" [ref=e91] [cursor=pointer]:
+              - /url: /mtg7k2n9
+              - img "message" [ref=e93]
+              - generic [ref=e94]: Telegram Bot
+          - listitem [ref=e95]:
+            - link "settings Notification Settings" [ref=e96] [cursor=pointer]:
+              - /url: /mnot4k8p2
+              - img "settings" [ref=e98]
+              - generic [ref=e99]: Notification Settings
+          - listitem [ref=e100]:
+            - link "Contact Support" [ref=e101] [cursor=pointer]:
+              - /url: /msup7k3n9
+          - listitem [ref=e106]:
+            - link "file API Docs" [ref=e107] [cursor=pointer]:
+              - /url: /mdc8r2q5
+              - img "file" [ref=e109]
+              - generic [ref=e110]: API Docs
+        - generic [ref=e114]:
+          - generic [ref=e115]:
+            - generic [ref=e116]: "1"
+            - generic [ref=e117]:
+              - paragraph [ref=e118]: "100777117"
+              - paragraph [ref=e119]: "879059978794"
+          - generic [ref=e120]:
+            - button "Sign out" [ref=e121]
+            - button "Collapse menu" [expanded] [ref=e123]
+    - generic [ref=e124]:
+      - banner [ref=e125]:
+        - generic [ref=e126]:
+          - button "Collapse sidebar" [expanded] [ref=e127]
+          - generic [ref=e128]:
+            - paragraph [ref=e129]: API Docs
+            - paragraph [ref=e130]: "100777117"
+        - generic [ref=e131]:
+          - generic [ref=e132]: btcdeveloper37@gmail.com
+          - button "Notifications" [ref=e133]
+          - button "Select language" [ref=e134]:
+            - generic [aria-hidden] [ref=e135]: EN
+      - main [ref=e137]:
+        - generic [ref=e138]:
+          - generic [ref=e139]:
+            - generic [ref=e140]:
+              - img "OMNI PAY" [ref=e141]
+              - generic [ref=e142]:
+                - heading "OMNI PAY API" [level=1] [ref=e143]
+                - paragraph [ref=e144]: Complete merchant integration documentation
+            - generic [ref=e145]:
+              - generic [ref=e146]:
+                - img "globe" [ref=e147]
+                - text: 🇮🇳 India (INR)
+              - generic [ref=e148]: omnipay.click
+              - generic [ref=e149]: v3.0
+          - generic [ref=e151]:
+            - img "sparkles" [ref=e152]
+            - generic [ref=e153]:
+              - paragraph [ref=e154]: API v3.0 — now live on the new domain
+              - paragraph [ref=e155]:
+                - text: All endpoints have been migrated to
+                - code [ref=e156]: https://omnipay.click/functions/v1
+                - text: . Update your
+                - code [ref=e157]: baseUrl
+                - text: /
+                - code [ref=e158]: API_URL
+                - text: in every SDK config. Request/response format, signing (MD5 UPPERCASE with
+                - code [ref=e159]: mchKey
+                - text: /
+                - code [ref=e160]: mchSecret
+                - text: ) and callbacks are unchanged — fully backward compatible with v2.
+          - generic [ref=e161]:
+            - generic [ref=e163]:
+              - img "zap" [ref=e164]
+              - paragraph [ref=e165]: 6%
+              - paragraph [ref=e166]: Pay-in Fee
+            - generic [ref=e168]:
+              - img "shield" [ref=e169]
+              - paragraph [ref=e170]: 3%
+              - paragraph [ref=e171]: Pay-out Fee
+            - generic [ref=e173]:
+              - img "terminal" [ref=e174]
+              - paragraph [ref=e175]: REST
+              - paragraph [ref=e176]: JSON POST
+            - generic [ref=e178]:
+              - img "file-code" [ref=e179]
+              - paragraph [ref=e180]: MD5
+              - paragraph [ref=e181]: Uppercase Sign
+          - generic [ref=e182]:
+            - generic [ref=e183]:
+              - heading [level=3] [ref=e184]:
+                - img "terminal" [ref=e185]
+                - text: Your API Credentials
+              - paragraph [ref=e186]: Keep these secure. Pay-in uses API Key, Pay-out uses API Secret.
+            - generic [ref=e187]:
+              - generic [ref=e188]:
+                - generic [ref=e189]:
+                  - paragraph [ref=e190]: Merchant ID (mchId)
+                  - paragraph [ref=e191]: "879059978794"
+                - button [ref=e192]:
+                  - img "copy" [ref=e193]
+              - generic [ref=e194]:
+                - generic [ref=e195]:
+                  - paragraph [ref=e196]:
+                    - text: API Key (mchKey)
+                    - generic [ref=e197]: Pay-in
+                  - paragraph [ref=e198]: 1e37••••c56f
+                - generic [ref=e199]:
+                  - button [ref=e200]:
+                    - img "eye" [ref=e201]
+                  - button [ref=e202]:
+                    - img "copy" [ref=e203]
+              - generic [ref=e204]:
+                - generic [ref=e205]:
+                  - paragraph [ref=e206]:
+                    - text: API Secret (mchSecret)
+                    - generic [ref=e207]: Pay-out / Balance
+                  - paragraph [ref=e208]: 2d44••••abb4
+                - generic [ref=e209]:
+                  - button [ref=e210]:
+                    - img "eye" [ref=e211]
+                  - button [ref=e212]:
+                    - img "copy" [ref=e213]
+          - generic [ref=e214]:
+            - heading "Supported Payment Methods" [level=3] [ref=e216]
+            - generic [ref=e218]:
+              - generic [ref=e219]:
+                - img "credit-card" [ref=e221]
+                - paragraph [ref=e222]: UPI
+                - code [ref=e223]: INRUPI
+              - generic [ref=e224]:
+                - img "building" [ref=e226]
+                - paragraph [ref=e227]: Bank Transfer
+                - code [ref=e228]: IMPS / NEFT
+              - generic [ref=e229]:
+                - img "wallet" [ref=e231]
+                - paragraph [ref=e232]: USDT
+                - code [ref=e233]: usdt
+          - generic [ref=e234]:
+            - heading [level=3] [ref=e236]:
+              - img "file-code" [ref=e237]
+              - text: API Reference
+            - generic [ref=e239]:
+              - tablist [ref=e240]:
+                - tab "Overview" [ref=e241]
+                - tab "Pay-in" [active] [selected] [ref=e242]
+                - tab "Query Pay-in" [ref=e243]
+                - tab "Pay-out" [ref=e244]
+                - tab "Query Pay-out" [ref=e245]
+                - tab "Balance" [ref=e246]
+                - tab "Signature" [ref=e247]
+                - tab "Callback" [ref=e248]
+                - tab "cURL" [ref=e249]
+                - tab "Bank Codes" [ref=e250]
+              - tabpanel "Pay-in" [ref=e296]:
+                - generic [ref=e297]:
+                  - generic [ref=e298]:
+                    - generic [ref=e299]: POST
+                    - code [ref=e300]: https://omnipay.click/functions/v1/payin
+                    - generic [ref=e301]: Sign with mchKey
+                    - generic [ref=e302]: Create a deposit order
+                  - table [ref=e304]:
+                    - rowgroup [ref=e305]:
+                      - row [ref=e306]:
+                        - columnheader "Field" [ref=e307]
+                        - columnheader "Type" [ref=e308]
+                        - columnheader "Required" [ref=e309]
+                        - columnheader "Description" [ref=e310]
+                    - rowgroup [ref=e311]:
+                      - row [ref=e312]:
+                        - cell "mchId" [ref=e313]
+                        - cell "string" [ref=e314]
+                        - cell "✓" [ref=e315]
+                        - cell "Your Merchant ID" [ref=e316]
+                      - row [ref=e317]:
+                        - cell "mchOrderNo" [ref=e318]
+                        - cell "string" [ref=e319]
+                        - cell "✓" [ref=e320]
+                        - cell "Your unique order number" [ref=e321]
+                      - row [ref=e322]:
+                        - cell "amount" [ref=e323]
+                        - cell "string" [ref=e324]
+                        - cell "✓" [ref=e325]
+                        - cell "Amount, two decimals (e.g. 500.00)" [ref=e326]
+                      - row [ref=e327]:
+                        - cell "notifyUrl" [ref=e328]
+                        - cell "string" [ref=e329]
+                        - cell "✓" [ref=e330]
+                        - cell "Server-to-server callback URL" [ref=e331]
+                      - row [ref=e332]:
+                        - cell "returnUrl" [ref=e333]
+                        - cell "string" [ref=e334]
+                        - cell "-" [ref=e335]
+                        - cell "Browser redirect after payment" [ref=e336]
+                      - row [ref=e337]:
+                        - cell "tradeType" [ref=e338]
+                        - cell "string" [ref=e339]
+                        - cell "-" [ref=e340]
+                        - cell "INRUPI (default) / usdt" [ref=e341]
+                      - row [ref=e342]:
+                        - cell "extra" [ref=e343]
+                        - cell "string" [ref=e344]
+                        - cell "-" [ref=e345]
+                        - cell "Extra data echoed back in callback" [ref=e346]
+                      - row [ref=e347]:
+                        - cell "sign" [ref=e348]
+                        - cell "string" [ref=e349]
+                        - cell "✓" [ref=e350]
+                        - cell "MD5 signature (UPPERCASE) signed with mchKey" [ref=e351]
+                  - generic [ref=e352]:
+                    - heading "Request Example" [level=4] [ref=e353]
+                    - generic [ref=e354]:
+                      - generic [ref=e355]: "{ \"mchId\": \"879059978794\", \"mchOrderNo\": \"ORDER_1796009757194\", \"amount\": \"500.00\", \"notifyUrl\": \"https://yoursite.com/callback\", \"returnUrl\": \"https://yoursite.com/success\", \"tradeType\": \"INRUPI\", \"sign\": \"GENERATED_MD5_UPPERCASE\" }"
+                      - button [ref=e356]:
+                        - img "copy" [ref=e357]
+                      - generic [ref=e358]: JSON
+                  - generic [ref=e359]:
+                    - heading "Response Example" [level=4] [ref=e360]
+                    - generic [ref=e361]:
+                      - generic [ref=e362]: "{ \"code\": 0, \"msg\": \"success\", \"data\": { \"orderNo\": \"PI1796009757194\", \"mchOrderNo\": \"ORDER_1796009757194\", \"amount\": \"500.00\", \"pay_url\": \"https://omnipay.click/pay/PI1796009757194\", \"status\": \"pending\" } }"
+                      - button [ref=e363]:
+                        - img "copy" [ref=e364]
+                      - generic [ref=e365]: JSON
+                    - paragraph [ref=e366]:
+                      - text: Redirect the customer to
+                      - code [ref=e367]: pay_url
+                      - text: to complete the payment.
