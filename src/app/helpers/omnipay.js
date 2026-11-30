@@ -27,23 +27,41 @@ export function omnipayPayoutSign({ account_number, amount, bank_name, callback_
     return md5(`${account_number}${amount}${bank_name}${callback_url}${ifsc}${merchant_id}${name}${transaction_id}${payoutKey}`);
 }
 
-// Callback verification: same formula as payin sign (tries both raw and 2-decimal amount)
-export function omnipayVerifyCallback(p, apiKey) {
-    if (!apiKey || !p?.sign) return false;
-    const received   = String(p.sign).toLowerCase();
-    const callbackUrl = p.callback_url || p.notify_url || "";
-    const amounts    = [p.amount];
-    if (!isNaN(Number(p.amount))) {
-        amounts.push(Number(p.amount).toFixed(2));
-    }
-    for (const amt of [...new Set(amounts)]) {
-        const expected = omnipayPayinSign(
-            { merchant_id: p.merchant_id, amount: amt, merchant_order_no: p.merchant_order_no, callback_url: callbackUrl },
-            apiKey
-        );
-        const exp = Buffer.from(expected);
-        const rcv = Buffer.from(received);
-        if (exp.length === rcv.length && crypto.timingSafeEqual(exp, rcv)) return true;
+// Callback verification — tries multiple callback URL and order field variants because
+// OmniPay may or may not echo callback_url back, and payout uses transaction_id not merchant_order_no.
+export function omnipayVerifyCallback(p, key) {
+    if (!key || !p?.sign) return false;
+    const received = String(p.sign).toLowerCase();
+    const { appUrl } = omnipayConfig();
+
+    const cbCandidates = [...new Set([
+        p.callback_url  || "",
+        p.notify_url    || "",
+        "",
+        `${appUrl}/api/payment/omnipay/payin/notify`,
+        `${appUrl}/api/payment/omnipay/payout/notify`,
+    ])];
+
+    const orderCandidates = [...new Set([
+        p.merchant_order_no || "",
+        p.transaction_id    || "",
+    ])];
+
+    const amtRaw = p.amount;
+    const amtCandidates = [...new Set([
+        String(amtRaw ?? ""),
+        !isNaN(Number(amtRaw)) ? Number(amtRaw).toFixed(2) : null,
+    ].filter(v => v !== null))];
+
+    for (const cbUrl of cbCandidates) {
+        for (const orderNo of orderCandidates) {
+            for (const amt of amtCandidates) {
+                const expected = md5(`${p.merchant_id}${amt}${orderNo}${key}${cbUrl}`);
+                const exp = Buffer.from(expected);
+                const rcv = Buffer.from(received);
+                if (exp.length === rcv.length && crypto.timingSafeEqual(exp, rcv)) return true;
+            }
+        }
     }
     return false;
 }

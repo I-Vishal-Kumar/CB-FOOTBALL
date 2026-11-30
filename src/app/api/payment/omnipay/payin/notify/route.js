@@ -17,11 +17,16 @@ export async function POST(request) {
         return reply("bad request", 400);
     }
 
+    console.log("OmniPay payin notify received:", JSON.stringify(p));
     const { merchantId, apiKey } = omnipayConfig();
     if (!omnipayVerifyCallback(p, apiKey) || String(p.merchant_id) !== String(merchantId)) {
+        console.log("OmniPay payin notify sign failed. Expected merchantId:", merchantId);
         ErrorReport(new Error(`OmniPay payin callback rejected (bad sign): ${p?.merchant_order_no}`));
         return reply("bad sign", 400);
     }
+
+    // Test ping from OmniPay dashboard — just confirm endpoint is alive
+    if (String(p.test) === "true") return reply("success");
 
     await connect();
     const TransactionId = String(p.merchant_order_no || "");

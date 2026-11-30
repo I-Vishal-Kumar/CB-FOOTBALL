@@ -15,15 +15,18 @@ export async function POST(request) {
         return reply("bad request", 400);
     }
 
-    // Payout callbacks use the same signature scheme as payin (merchant_id+amount+order_no+key+callback_url)
     const { merchantId, payoutKey } = omnipayConfig();
     if (!omnipayVerifyCallback(p, payoutKey) || String(p.merchant_id) !== String(merchantId)) {
-        ErrorReport(new Error(`OmniPay payout callback rejected (bad sign): ${p?.merchant_order_no}`));
+        ErrorReport(new Error(`OmniPay payout callback rejected (bad sign): ${p?.transaction_id || p?.merchant_order_no}`));
         return reply("bad sign", 400);
     }
 
+    // Test ping from OmniPay dashboard — just confirm endpoint is alive
+    if (String(p.test) === "true") return reply("success");
+
     await connect();
-    const TransactionId = String(p.merchant_order_no || "");
+    // Payout requests use transaction_id; merchant_order_no is a payin field
+    const TransactionId = String(p.transaction_id || p.merchant_order_no || "");
 
     const withdrawal = await TRANSACTION.findOne({ TransactionId, Type: "withdrawal" });
     if (!withdrawal) return reply("not found", 404);
