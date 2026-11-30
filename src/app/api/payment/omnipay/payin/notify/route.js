@@ -6,8 +6,8 @@ import { randomBytes } from "crypto";
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 
-// OmniPay expects plain text "success" (or {"code":200}) back within 5 seconds
 const reply = (text, status = 200) => new NextResponse(text, { status });
+const ok = () => NextResponse.json({ code: 200 });
 
 export async function POST(request) {
     let p = {};
@@ -26,25 +26,25 @@ export async function POST(request) {
     }
 
     // Test ping from OmniPay dashboard — just confirm endpoint is alive
-    if (String(p.test) === "true") return reply("success");
+    if (String(p.test) === "true") return ok();
 
     await connect();
     const TransactionId = String(p.merchant_order_no || "");
 
     const order = await TRANSACTION.findOne({ TransactionId, Method: "OmniPay" });
-    if (!order) return reply("not found", 404);
-    if (order.Status !== 0) return reply("success"); // duplicate callback
+    if (!order) return ok();
+    if (order.Status !== 0) return ok(); // duplicate callback
 
     if (p.status === "failed") {
         await TRANSACTION.updateOne({ TransactionId, Status: 0 }, { Status: 2, Remark: "failed" });
-        return reply("success");
+        return ok();
     }
-    if (p.status !== "success") return reply("success"); // pending — nothing to do
+    if (p.status !== "success") return ok(); // pending — nothing to do
 
     const paidAmount = Math.round(Number(p.amount) * 100);
     if (paidAmount !== order.Amount) {
         ErrorReport(new Error(`OmniPay amount mismatch for ${TransactionId}: paid ${p.amount}, order ${order.Amount / 100}`));
-        return reply("amount mismatch", 400);
+        return ok();
     }
 
     const Session = await mongoose.startSession();
@@ -56,7 +56,7 @@ export async function POST(request) {
             { Status: 1, Type: "deposit", Remark: "success" },
             { session: Session }
         );
-        if (!claimed) { await Session.abortTransaction(); return reply("success"); }
+        if (!claimed) { await Session.abortTransaction(); return ok(); }
 
         const user = await USER.findOne({ UserName: claimed.UserName }).session(Session);
         if (!user) throw new Error(`OmniPay deposit ${TransactionId}: user not found`);
@@ -104,7 +104,7 @@ export async function POST(request) {
         }
 
         await Session.commitTransaction();
-        return reply("success");
+        return ok();
     } catch (error) {
         ErrorReport(error);
         try { await Session.abortTransaction(); } catch (e) { ErrorReport(e); }

@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 
 const reply = (text, status = 200) => new NextResponse(text, { status });
+const ok = () => NextResponse.json({ code: 200 });
 
 export async function POST(request) {
     let p = {};
@@ -22,24 +23,24 @@ export async function POST(request) {
     }
 
     // Test ping from OmniPay dashboard — just confirm endpoint is alive
-    if (String(p.test) === "true") return reply("success");
+    if (String(p.test) === "true") return ok();
 
     await connect();
     // Payout requests use transaction_id; merchant_order_no is a payin field
     const TransactionId = String(p.transaction_id || p.merchant_order_no || "");
 
     const withdrawal = await TRANSACTION.findOne({ TransactionId, Type: "withdrawal" });
-    if (!withdrawal) return reply("not found", 404);
-    if (withdrawal.Status !== 0) return reply("success"); // already handled
+    if (!withdrawal) return ok();
+    if (withdrawal.Status !== 0) return ok(); // already handled
 
     if (p.status === "success") {
         await TRANSACTION.updateOne(
             { TransactionId, Type: "withdrawal", Status: 0 },
             { Status: 1, Remark: "withdrawal processed" }
         );
-        return reply("success");
+        return ok();
     }
-    if (p.status !== "failed") return reply("success"); // pending — nothing to do
+    if (p.status !== "failed") return ok(); // pending — nothing to do
 
     const Session = await mongoose.startSession();
     try {
@@ -61,7 +62,7 @@ export async function POST(request) {
             throw new Error(`OmniPay payout ${TransactionId}: refund failed, user not found`);
 
         await Session.commitTransaction();
-        return reply("success");
+        return ok();
     } catch (error) {
         ErrorReport(error);
         try { await Session.abortTransaction(); } catch (e) { ErrorReport(e); }
