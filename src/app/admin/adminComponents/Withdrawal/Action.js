@@ -37,7 +37,7 @@ export async function updateTransaction(prevState, formData) {
         } else if (formData.get("stat_1")) {
             // confirm the deposit
             let res = await settleWithdraw(data);
-            if (res === "ok") {
+            if (res === "done") {
                 revalidatePath("/admin/withdraw");
                 return {
                     message: "done",
@@ -50,8 +50,8 @@ export async function updateTransaction(prevState, formData) {
         } else if (formData.get("stat_2")) {
             // cancel the deposit
             let res = await cancelWithdraw(data);
-            if (res === "ok") {
-                revalidatePath("/withdraw");
+            if (res === "done") {
+                revalidatePath("/admin/withdraw");
                 return {
                     message: "done",
                 };
