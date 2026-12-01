@@ -12,6 +12,7 @@ export async function updateGatewaySettings(prevState, formData) {
 
         const jazpaysPayin  = formData.get("JazpaysPayin")  === "true";
         const watchpayPayin = formData.get("WatchpayPayin") === "true";
+        const rynpayPayin   = formData.get("RynpayPayin")   === "true";
         const astropayPayin = formData.get("AstropayPayin") === "true";
         const omnipayPayin  = formData.get("OmnipayPayin")  === "true";
         const manualDeposit = formData.get("ManualDeposit") === "true";
@@ -20,6 +21,7 @@ export async function updateGatewaySettings(prevState, formData) {
             GatewaySettings: {
                 JazpaysPayin:  jazpaysPayin,
                 WatchpayPayin: watchpayPayin,
+                RynpayPayin:   rynpayPayin,
                 AstropayPayin: astropayPayin,
                 OmnipayPayin:  omnipayPayin,
                 ManualDeposit: manualDeposit,

@@ -46,9 +46,9 @@ const GatewaySettings = ({ settings = {} }) => {
                 defaultChecked={settings?.JazpaysPayin !== false}
             />
             <Toggle
-                label="WatchPay (Payment link 5)"
-                name="WatchpayPayin"
-                defaultChecked={settings?.WatchpayPayin !== false}
+                label="RynPay (Payment link 5)"
+                name="RynpayPayin"
+                defaultChecked={settings?.RynpayPayin !== false}
             />
             <Toggle
                 label="AstroPay (Payment link 6)"

@@ -40,8 +40,8 @@ const WithdrawCard = ({ data, idx }) => {
     const initiatePayout = async (gateway = "jazpays") => {
         try {
             setLoading(true);
-            const url = gateway === "watchpay"
-                ? "/api/payment/watchpay/payout"
+            const url = gateway === "rynpay"
+                ? "/api/payment/rynpay/payout"
                 : gateway === "astropay"
                 ? "/api/payment/astropay/payout"
                 : gateway === "omnipay"
@@ -314,11 +314,11 @@ const WithdrawCard = ({ data, idx }) => {
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => initiatePayout("watchpay")}
+                                    onClick={() => initiatePayout("rynpay")}
                                     disabled={!isDocEditable || loading}
                                     className="bg-blue-600 disabled:bg-blue-400 px-2 py-0.5 rounded-md text-white text-xs"
                                 >
-                                    WatchPay
+                                    RynPay
                                 </button>
                                 <button
                                     type="button"

@@ -153,6 +153,7 @@ const AdminData = new Schema({
         AstropayPayin:   { type: Boolean, default: true },
         OmnipayPayin:    { type: Boolean, default: true },
         ManualDeposit:   { type: Boolean, default: true },
+        RynpayPayin:     { type: Boolean, default: true },
     },
 });
 

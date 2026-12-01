@@ -12,7 +12,7 @@ import { AlertContext } from "@/app/helpers/AlertContext";
 import { UserContext } from "@/app/helpers/UserContext";
 
 const JAZPAYS_MAX_DEPOSIT   = 50000;
-const WATCHPAY_MAX_DEPOSIT  = 50000;
+const RYNPAY_MAX_DEPOSIT    = 50000;
 const ASTROPAY_MAX_DEPOSIT  = 50000;
 const OMNIPAY_MAX_DEPOSIT   = 50000;
 
@@ -24,7 +24,7 @@ function Page() {
   const router = useRouter();
 
   const [jazpaysEnabled,   setJazpaysEnabled]   = useState(false);
-  const [watchpayEnabled,  setWatchpayEnabled]  = useState(false);
+  const [rynpayEnabled,    setRynpayEnabled]    = useState(false);
   const [astropayEnabled,  setAstropayEnabled]  = useState(false);
   const [omnipayEnabled,   setOmnipayEnabled]   = useState(false);
   const [manualEnabled,    setManualEnabled]    = useState(true);
@@ -48,17 +48,17 @@ function Page() {
     fetch("/api/payment/gateway-status")
       .then((r) => r.json())
       .then((body) => {
-        const wp = !!body?.data?.watchpayPayin;
+        const rp = !!body?.data?.rynpayPayin;
         const jp = !!body?.data?.jazpaysPayin;
         const ap = !!body?.data?.astropayPayin;
         const op = !!body?.data?.omnipayPayin;
         const md = body?.data?.manualDeposit !== false;
-        setWatchpayEnabled(wp);
+        setRynpayEnabled(rp);
         setJazpaysEnabled(jp);
         setAstropayEnabled(ap);
         setOmnipayEnabled(op);
         setManualEnabled(md);
-        setSelectedOption(op ? "option7" : ap ? "option6" : wp ? "option5" : jp ? "option1" : md ? "option2" : "option4");
+        setSelectedOption(op ? "option7" : ap ? "option6" : rp ? "option5" : jp ? "option1" : md ? "option2" : "option4");
       })
       .catch(() => {});
   }, []);
@@ -109,9 +109,9 @@ function Page() {
     }
   };
 
-  const payWithWatchpay = async () => {
+  const payWithRynpay = async () => {
     try {
-      const res = await fetch("/api/payment/watchpay/payin", {
+      const res = await fetch("/api/payment/rynpay/payin", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ Amount: inputValue }),
@@ -175,12 +175,12 @@ function Page() {
             payWithAstropay();
           }
         } else if (selectedOption === "option5") {
-          if (!watchpayEnabled) {
+          if (!rynpayEnabled) {
             getAlert("opps", "This payment channel is currently unavailable");
-          } else if (Number(inputValue) > WATCHPAY_MAX_DEPOSIT) {
-            getAlert("opps", `Maximum amount for Payment link 5 is ₹${WATCHPAY_MAX_DEPOSIT}`);
+          } else if (Number(inputValue) > RYNPAY_MAX_DEPOSIT) {
+            getAlert("opps", `Maximum amount for Payment link 5 is ₹${RYNPAY_MAX_DEPOSIT}`);
           } else {
-            payWithWatchpay();
+            payWithRynpay();
           }
         } else if (selectedOption === "option1") {
           if (!jazpaysEnabled) {
@@ -358,7 +358,7 @@ function Page() {
                 <p className="text-gray-600 text-xs pl-3">You will be taken to a secure UPI payment page. Your balance updates automatically once the payment succeeds.</p>
               )}
 
-              {watchpayEnabled && (
+              {rynpayEnabled && (
               <div
                 style={{ boxShadow: "0 2px 5px rgb(0,0,0,0.06)" }}
                 className="flex justify-between px-2 py-3 place-items-center mt-2 w-[98%] mr-auto ml-auto rounded-lg bg-white  "
@@ -373,7 +373,7 @@ function Page() {
                 />
               </div>
               )}
-              {watchpayEnabled && selectedOption === "option5" && (
+              {rynpayEnabled && selectedOption === "option5" && (
                 <p className="text-gray-600 text-xs pl-3">You will be taken to a secure UPI payment page. Your balance updates automatically once the payment succeeds.</p>
               )}
 

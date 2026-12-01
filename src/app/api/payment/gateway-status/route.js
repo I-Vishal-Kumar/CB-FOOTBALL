@@ -18,6 +18,9 @@ export async function GET() {
                               (dbSettings?.JazpaysPayin !== false);
         const watchpayPayin = !!(process.env.WATCHPAY_PAYIN_KEY) &&
                               (dbSettings?.WatchpayPayin !== false);
+        const rynpayPayin   = !!(process.env.RYNPAY_USER_TOKEN) &&
+                              process.env.RYNPAY_PAYIN_ENABLED === "true" &&
+                              (dbSettings?.RynpayPayin !== false);
         const astropayPayin = !!(process.env.ASTROPAY_MERCHANT_KEY) &&
                               process.env.ASTROPAY_PAYIN_ENABLED === "true" &&
                               (dbSettings?.AstropayPayin !== false);
@@ -26,9 +29,9 @@ export async function GET() {
                               (dbSettings?.OmnipayPayin !== false);
         const manualDeposit = dbSettings?.ManualDeposit !== false;
 
-        return NextResponse.json({ status: 200, data: { jazpaysPayin, watchpayPayin, astropayPayin, omnipayPayin, manualDeposit } });
+        return NextResponse.json({ status: 200, data: { jazpaysPayin, watchpayPayin, rynpayPayin, astropayPayin, omnipayPayin, manualDeposit } });
     } catch {
-        return NextResponse.json({ status: 200, data: { jazpaysPayin: true, watchpayPayin: true, astropayPayin: false, omnipayPayin: false, manualDeposit: true } });
+        return NextResponse.json({ status: 200, data: { jazpaysPayin: true, watchpayPayin: true, rynpayPayin: true, astropayPayin: false, omnipayPayin: false, manualDeposit: true } });
     }
 }
 
