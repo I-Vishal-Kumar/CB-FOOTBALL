@@ -148,10 +148,11 @@ const AdminData = new Schema({
         },
     },
     GatewaySettings: {
-        JazpaysPayin:  { type: Boolean, default: true },
-        WatchpayPayin: { type: Boolean, default: true },
-        AstropayPayin: { type: Boolean, default: true },
-        OmnipayPayin:  { type: Boolean, default: true },
+        JazpaysPayin:    { type: Boolean, default: true },
+        WatchpayPayin:   { type: Boolean, default: true },
+        AstropayPayin:   { type: Boolean, default: true },
+        OmnipayPayin:    { type: Boolean, default: true },
+        ManualDeposit:   { type: Boolean, default: true },
     },
 });
 

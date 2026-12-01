@@ -35,10 +35,10 @@ const variantOne = {
         opacity: 0,
     },
 };
-const accentColors = {
-    1: { bg_color: "#EBFFF3", remark_color: "green" },
-    2: { bg_color: "#FFECEC", remark_color: "red" },
-    3: { bg_color: "#FFECEC", remark_color: "red" },
+const remarkColors = {
+    win:      { bg_color: "#EBFFF3", remark_color: "green" },
+    lose:     { bg_color: "#FFECEC", remark_color: "red" },
+    canceled: { bg_color: "#FFECEC", remark_color: "red" },
 };
 
 function Page() {
@@ -200,11 +200,10 @@ function Page() {
                                     id={match?.StakeId}
                                     result={match?.Remark}
                                     bgColor={
-                                        accentColors[match?.Status]?.bg_color
+                                        remarkColors[match?.Remark]?.bg_color
                                     }
                                     resultbg={
-                                        accentColors[match?.Status]
-                                            ?.remark_color
+                                        remarkColors[match?.Remark]?.remark_color
                                     }
                                 />
                             ))}

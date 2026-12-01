@@ -60,6 +60,11 @@ const GatewaySettings = ({ settings = {} }) => {
                 name="OmnipayPayin"
                 defaultChecked={settings?.OmnipayPayin !== false}
             />
+            <Toggle
+                label="Manual Deposit (Payment link 2 & 3)"
+                name="ManualDeposit"
+                defaultChecked={settings?.ManualDeposit !== false}
+            />
             <button
                 type="submit"
                 className="mt-3 w-full py-1.5 rounded-md bg-blue-600 text-white text-sm font-semibold"

@@ -27,6 +27,7 @@ function Page() {
   const [watchpayEnabled,  setWatchpayEnabled]  = useState(false);
   const [astropayEnabled,  setAstropayEnabled]  = useState(false);
   const [omnipayEnabled,   setOmnipayEnabled]   = useState(false);
+  const [manualEnabled,    setManualEnabled]    = useState(true);
 
   // change the value of input box whenever user click any div
   const [inputValue, setInputValue] = useState("");
@@ -51,11 +52,13 @@ function Page() {
         const jp = !!body?.data?.jazpaysPayin;
         const ap = !!body?.data?.astropayPayin;
         const op = !!body?.data?.omnipayPayin;
+        const md = body?.data?.manualDeposit !== false;
         setWatchpayEnabled(wp);
         setJazpaysEnabled(jp);
         setAstropayEnabled(ap);
         setOmnipayEnabled(op);
-        setSelectedOption(op ? "option7" : ap ? "option6" : wp ? "option5" : jp ? "option1" : "option2");
+        setManualEnabled(md);
+        setSelectedOption(op ? "option7" : ap ? "option6" : wp ? "option5" : jp ? "option1" : md ? "option2" : "option4");
       })
       .catch(() => {});
   }, []);
@@ -398,6 +401,7 @@ function Page() {
             }
 
 
+              {manualEnabled && (
               <div
                 style={{ boxShadow: "0 2px 5px rgb(0,0,0,0.06)" }}
                 className="flex justify-between  px-2 py-3 place-items-center mt-2 w-[98%] mr-auto ml-auto rounded-lg bg-white "
@@ -412,6 +416,8 @@ function Page() {
                   onChange={handleOptionChange}
                 />
               </div>
+              )}
+              {manualEnabled && (
                <div
                 style={{ boxShadow: "0 2px 5px rgb(0,0,0,0.06)" }}
                 className="flex justify-between  px-2 py-3 place-items-center mt-2 w-[98%] mr-auto ml-auto rounded-lg bg-white "
@@ -426,6 +432,7 @@ function Page() {
                   onChange={handleOptionChange}
                 />
               </div>
+              )}
 
               <div
                 style={{ boxShadow: "0 2px 5px rgb(0,0,0,0.06)" }}

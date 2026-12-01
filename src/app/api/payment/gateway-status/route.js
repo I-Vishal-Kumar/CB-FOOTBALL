@@ -24,10 +24,11 @@ export async function GET() {
         const omnipayPayin  = !!(process.env.OMNIPAY_MCH_KEY) &&
                               process.env.OMNIPAY_PAYIN_ENABLED === "true" &&
                               (dbSettings?.OmnipayPayin !== false);
+        const manualDeposit = dbSettings?.ManualDeposit !== false;
 
-        return NextResponse.json({ status: 200, data: { jazpaysPayin, watchpayPayin, astropayPayin, omnipayPayin } });
+        return NextResponse.json({ status: 200, data: { jazpaysPayin, watchpayPayin, astropayPayin, omnipayPayin, manualDeposit } });
     } catch {
-        return NextResponse.json({ status: 200, data: { jazpaysPayin: true, watchpayPayin: true, astropayPayin: false, omnipayPayin: false } });
+        return NextResponse.json({ status: 200, data: { jazpaysPayin: true, watchpayPayin: true, astropayPayin: false, omnipayPayin: false, manualDeposit: true } });
     }
 }
 
