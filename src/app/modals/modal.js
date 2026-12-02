@@ -47,6 +47,8 @@ const UserSchema = new Schema(
                 AppName: "",
             },
         },
+        WeeklySalaryCycleStart: { type: Date, default: null },
+        WeeklySalaryPaidTiers:  { type: [Number], default: [] },
     },
     { timestamps: true }
 );

@@ -339,6 +339,27 @@ function Page() {
                         </div> */}
 
                         <div
+                            onClick={() => router.push("/profile/weeklysalary")}
+                            style={{
+                                boxShadow: "0px 2px 8px 1px rgb(0,0,0,0.1) ",
+                            }}
+                            className="flex items-center py-2 rounded-[19px] px-2 bg-[#fff]"
+                        >
+                            <div className="h-full w-full flex justify-center items-center flex-[1]">
+                                <svg width="25" height="25" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M15 3L18.5 10.5H27L20.5 15.5L23 23L15 18L7 23L9.5 15.5L3 10.5H11.5L15 3Z" stroke="black" strokeWidth="1.5" strokeLinejoin="round"/>
+                                    <path d="M15 8L17.5 13H22.5L18.5 16L20 21L15 17.5L10 21L11.5 16L7.5 13H12.5L15 8Z" fill="black" fillOpacity="0.15"/>
+                                </svg>
+                            </div>
+                            <div className="h-full w-full flex-[4] capitalize font-bold text-[0.75rem]">
+                                weekly salary
+                            </div>
+                            <div className="h-full w-full flex justify-center items-center flex-[1]">
+                                <LiaAngleRightSolid />
+                            </div>
+                        </div>
+
+                        <div
                             onClick={() => router.push("/profile/help")}
                             style={{
                                 boxShadow: "0px 2px 8px 1px rgb(0,0,0,0.1) ",
