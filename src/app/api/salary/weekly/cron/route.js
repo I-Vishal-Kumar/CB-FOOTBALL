@@ -1,0 +1,179 @@
+import ErrorReport from "@/app/helpers/ErrorReport";
+import { getFormattedDate } from "@/app/helpers/formattedDate";
+import { connect } from "@/app/modals/dbConfig";
+import { TRANSACTION, USER } from "@/app/modals/modal";
+import mongoose from "mongoose";
+import { NextResponse } from "next/server";
+import { randomBytes } from "crypto";
+
+const CYCLE_MS = 7 * 24 * 60 * 60 * 1000;
+const BASE_DATE = new Date("2026-12-02T18:30:00.000Z"); // 3 Dec 2026 00:00 IST
+
+const TIERS = [
+    { members: 15,  salary: 150000   },
+    { members: 25,  salary: 250000   },
+    { members: 50,  salary: 500000   },
+    { members: 100, salary: 1200000  },
+    { members: 200, salary: 2500000  },
+    { members: 300, salary: 5000000  },
+    { members: 500, salary: 12000000 },
+];
+
+function getCurrentCycle() {
+    const now     = new Date();
+    const elapsed = now - BASE_DATE;
+    if (elapsed < 0) return null;
+    const cycleNumber = Math.floor(elapsed / CYCLE_MS);
+    const cycleStart  = new Date(BASE_DATE.getTime() + cycleNumber * CYCLE_MS);
+    return { cycleNumber, cycleStart };
+}
+
+function getPaidTiers(user, cycleStart) {
+    if (!user.WeeklySalaryCycleStart) return [];
+    const stored  = new Date(user.WeeklySalaryCycleStart).getTime();
+    const current = cycleStart.getTime();
+    return Math.abs(stored - current) < 2000 ? (user.WeeklySalaryPaidTiers || []) : [];
+}
+
+// Count active downline across 6 levels using in-memory BFS (much cheaper than
+// running $graphLookup per user when processing all users in one cron pass).
+function buildTrees(allUsers) {
+    // childrenMap: invitationCode -> [child invitationCodes]
+    const childrenMap = new Map();
+    const activeSet   = new Set(); // codes of users who have deposited
+
+    for (const u of allUsers) {
+        if (!u.FirstDeposit) activeSet.add(u.InvitationCode);
+        if (u.ParentInv) {
+            if (!childrenMap.has(u.ParentInv)) childrenMap.set(u.ParentInv, []);
+            childrenMap.get(u.ParentInv).push(u.InvitationCode);
+        }
+    }
+    return { childrenMap, activeSet };
+}
+
+function countActiveDescendants(rootCode, childrenMap, activeSet, maxLevels = 6) {
+    let count = 0;
+    const queue = [[rootCode, 0]];
+    while (queue.length) {
+        const [code, depth] = queue.shift();
+        if (depth >= maxLevels) continue;
+        for (const child of (childrenMap.get(code) || [])) {
+            if (activeSet.has(child)) count++;
+            queue.push([child, depth + 1]);
+        }
+    }
+    return count;
+}
+
+export async function POST(request) {
+    // Verify cron secret
+    const auth   = request.headers.get("authorization") || "";
+    const secret = process.env.CRON_SECRET || "";
+    if (!secret || auth !== `Bearer ${secret}`) {
+        return NextResponse.json({ status: 401, message: "Unauthorized" }, { status: 401 });
+    }
+
+    await connect();
+
+    const cycle = getCurrentCycle();
+    if (!cycle) {
+        return NextResponse.json({ status: 200, message: "Cycle has not started yet", paid: 0 });
+    }
+
+    const today = getFormattedDate();
+    let totalUsersPaid = 0;
+    let totalAmountPaid = 0;
+
+    let Session = null;
+    let transactionStarted = false;
+
+    try {
+        // Load all users (lean = plain JS objects, faster)
+        const allUsers = await USER.find({}).lean();
+
+        const { childrenMap, activeSet } = buildTrees(allUsers);
+
+        // Find users who have at least one claimable tier this cycle
+        const toProcess = [];
+        for (const user of allUsers) {
+            const paidTiers   = getPaidTiers(user, cycle.cycleStart);
+            const activeCount = countActiveDescendants(user.InvitationCode, childrenMap, activeSet);
+
+            const claimable = TIERS.filter(
+                (t) => activeCount >= t.members && !paidTiers.includes(t.members)
+            );
+            if (claimable.length === 0) continue;
+
+            const totalAmount  = claimable.reduce((s, t) => s + t.salary, 0);
+            const newPaidTiers = [...paidTiers, ...claimable.map((t) => t.members)];
+            toProcess.push({ user, claimable, totalAmount, newPaidTiers });
+        }
+
+        if (toProcess.length === 0) {
+            return NextResponse.json({ status: 200, message: "Nothing to pay out", paid: 0 });
+        }
+
+        // Build bulk operations
+        const userBulkOps = toProcess.map(({ user, totalAmount, newPaidTiers }) => ({
+            updateOne: {
+                filter: { UserName: user.UserName },
+                update: {
+                    $inc: { Balance: totalAmount, Profit: totalAmount },
+                    $set: {
+                        WeeklySalaryCycleStart: cycle.cycleStart,
+                        WeeklySalaryPaidTiers:  newPaidTiers,
+                    },
+                },
+            },
+        }));
+
+        const txDocs = toProcess.map(({ user, claimable, totalAmount }) => ({
+            UserName:      user.UserName,
+            TransactionId: randomBytes(15).toString("hex").slice(0, 15),
+            Amount:        totalAmount,
+            Type:          "weekly salary",
+            Method:        "reward",
+            Remark:        `Auto weekly salary — ${claimable.length} tier(s)`,
+            Status:        1,
+            Date:          today,
+            Parent:        user.Parent || "",
+        }));
+
+        Session = await mongoose.startSession();
+        await Session.startTransaction();
+        transactionStarted = true;
+
+        await USER.bulkWrite(userBulkOps, { session: Session });
+        await TRANSACTION.insertMany(txDocs, { session: Session });
+
+        await Session.commitTransaction();
+
+        totalUsersPaid  = toProcess.length;
+        totalAmountPaid = toProcess.reduce((s, { totalAmount }) => s + totalAmount, 0);
+
+        console.log(`[weekly-salary-cron] paid ${totalUsersPaid} users, ₹${totalAmountPaid / 100}`);
+
+        return NextResponse.json({
+            status: 200,
+            message: `Paid ${totalUsersPaid} users, total ₹${(totalAmountPaid / 100).toLocaleString("en-IN")}`,
+            paid:    totalUsersPaid,
+            amount:  totalAmountPaid / 100,
+        });
+    } catch (error) {
+        if (transactionStarted && Session) {
+            try { await Session.abortTransaction(); } catch {}
+        }
+        ErrorReport(error);
+        return NextResponse.json(
+            { status: 500, message: error?.message || "Something went wrong" },
+            { status: 500 }
+        );
+    } finally {
+        if (Session) {
+            try { await Session.endSession(); } catch {}
+        }
+    }
+}
+
+export const dynamic = "force-dynamic";

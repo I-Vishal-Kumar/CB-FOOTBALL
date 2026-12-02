@@ -30,9 +30,8 @@ export default function WeeklySalaryPage() {
     const router = useRouter();
     const { getAlert } = useContext(AlertContext);
 
-    const [loading, setLoading]   = useState(true);
-    const [claiming, setClaiming] = useState(false);
-    const [data, setData]         = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [data, setData]       = useState(null);
 
     async function fetchStatus() {
         try {
@@ -53,27 +52,7 @@ export default function WeeklySalaryPage() {
         }
     }
 
-    async function handleClaim() {
-        try {
-            setClaiming(true);
-            const res  = await fetch("/api/salary/weekly", { method: "POST" });
-            const body = await res.json();
-            if (body.status === 200) {
-                getAlert("success", body.message);
-                await fetchStatus();
-            } else {
-                getAlert("error", body.message || "Claim failed");
-            }
-        } catch {
-            getAlert("error", "Something went wrong");
-        } finally {
-            setClaiming(false);
-        }
-    }
-
     useEffect(() => { fetchStatus(); }, []);
-
-    const hasClaim = data?.started && (data?.totalClaimable ?? 0) > 0;
 
     return (
         <Layout>
@@ -141,25 +120,6 @@ export default function WeeklySalaryPage() {
                                 </>
                             )}
                         </div>
-
-                        {/* claimable banner */}
-                        {hasClaim && (
-                            <div className="bg-green-50 border border-green-200 rounded-xl p-3 flex justify-between items-center">
-                                <div>
-                                    <p className="text-xs text-green-700 font-medium">Claimable Now</p>
-                                    <p className="text-lg font-bold text-green-700">
-                                        ₹{formatINR(data.totalClaimable)}
-                                    </p>
-                                </div>
-                                <button
-                                    onClick={handleClaim}
-                                    disabled={claiming}
-                                    className="bg-green-600 disabled:bg-green-400 text-white text-sm font-semibold px-5 py-2 rounded-full"
-                                >
-                                    {claiming ? "Claiming…" : "Claim"}
-                                </button>
-                            </div>
-                        )}
 
                         {/* plan table */}
                         <div
