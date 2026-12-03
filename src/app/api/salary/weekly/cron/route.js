@@ -25,7 +25,8 @@ function getCurrentCycle() {
     if (elapsed < 0) return null;
     const cycleNumber = Math.floor(elapsed / CYCLE_MS);
     const cycleStart  = new Date(BASE_DATE.getTime() + cycleNumber * CYCLE_MS);
-    return { cycleNumber, cycleStart };
+    const daysElapsed = Math.floor((now - cycleStart) / (24 * 60 * 60 * 1000));
+    return { cycleNumber, cycleStart, daysElapsed };
 }
 
 function getPaidTiers(user, cycleStart) {
@@ -79,6 +80,16 @@ export async function POST(request) {
     const cycle = getCurrentCycle();
     if (!cycle) {
         return NextResponse.json({ status: 200, message: "Cycle has not started yet", paid: 0 });
+    }
+
+    // Only pay out on day 7 of the cycle (daysElapsed === 6).
+    // Days 1-6 are the counting window; the cron runs but does nothing.
+    if (cycle.daysElapsed < 6) {
+        return NextResponse.json({
+            status: 200,
+            message: `Counting window open — day ${cycle.daysElapsed + 1} of 7. Payout runs on day 7.`,
+            paid: 0,
+        });
     }
 
     const today = getFormattedDate();
