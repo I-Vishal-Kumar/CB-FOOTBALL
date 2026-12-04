@@ -14,32 +14,49 @@ import Loading from "../components/Loading";
 import { UserContext } from "../helpers/UserContext";
 
 const variantOne = {
-    visible: {
-        opacity: 1,
-    },
-    hidden: {
-        opacity: 0,
-    },
-    justifyCenter: {
-        justifyContent: "end",
-    },
-    justifyCenterTwo: {
-        justifyContent: "start",
-    },
-    showPopup: {
-        scale: 1,
-        opacity: 1,
-    },
-    hidePopup: {
-        scale: 0,
-        opacity: 0,
-    },
+    visible: { opacity: 1 },
+    hidden: { opacity: 0 },
+    justifyCenter: { justifyContent: "end" },
+    justifyCenterTwo: { justifyContent: "start" },
+    showPopup: { scale: 1, opacity: 1 },
+    hidePopup: { scale: 0, opacity: 0 },
 };
+
 const remarkColors = {
     win:      { bg_color: "#EBFFF3", remark_color: "green" },
     lose:     { bg_color: "#FFECEC", remark_color: "red" },
     canceled: { bg_color: "#FFECEC", remark_color: "red" },
 };
+
+function ShieldIcon({ logo, onError }) {
+    return (
+        <div className="relative flex items-center justify-center">
+            <svg width="58" height="68" viewBox="0 0 58 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M29 2L4 12V34C4 48.5 15 61 29 66C43 61 54 48.5 54 34V12L29 2Z"
+                    fill="url(#shieldGrad)" stroke="url(#shieldBorder)" strokeWidth="2" />
+                <defs>
+                    <linearGradient id="shieldGrad" x1="4" y1="2" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#1a3a8a" />
+                        <stop offset="100%" stopColor="#0d1f5c" />
+                    </linearGradient>
+                    <linearGradient id="shieldBorder" x1="4" y1="2" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#f0c040" />
+                        <stop offset="100%" stopColor="#c88000" />
+                    </linearGradient>
+                </defs>
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center pt-1">
+                {logo ? (
+                    <Image src={logo} onError={onError} alt="team" width={32} height={32} className="object-contain" />
+                ) : (
+                    <div className="w-7 h-7 rounded-full bg-blue-400/40 flex items-center justify-center">
+                        <span className="text-white text-[10px] font-bold">?</span>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
 
 function Page() {
     const [swipe, setSwipe] = useState(true);
@@ -55,7 +72,6 @@ function Page() {
 
     let router = useRouter();
 
-    // # function to cancel the stake
     const showPopup = async (match) => {
         setDltMatch(match);
         setShow(true);
@@ -91,19 +107,12 @@ function Page() {
 
             if (res?.status === 200) {
                 await getBalance();
-                setLoading(false); // Set loading to false when data is fetched
+                setLoading(false);
                 updatePendingMatches(res?.data?.pendingMatches);
                 updateSettledMatches(res?.data?.settledMatches);
                 updateFixedDeposit(res?.data?.fixedDeposits);
-                const bettingAmounts = res?.data?.pendingMatches.map(
-                    (item) => item.BetAmount
-                );
-                // console.log(bettingAmounts)
-                // Calculate the total betting amount by summing all the amounts in the array
-                const totalBettingAmount = bettingAmounts.reduce(
-                    (total, amount) => total + amount,
-                    0
-                );
+                const bettingAmounts = res?.data?.pendingMatches.map((item) => item.BetAmount);
+                const totalBettingAmount = bettingAmounts.reduce((total, amount) => total + amount, 0);
                 setAmounts(totalBettingAmount);
             }
             if (res?.status === 302) router.push("/access/login");
@@ -118,78 +127,97 @@ function Page() {
 
     return (
         <Layout>
-            <div className="h-screen w-screen  bg-[#f8fcff] ">
+            <div className="min-h-screen w-screen" style={{ background: "linear-gradient(180deg, #001040 0%, #002080 40%, #001040 100%)" }}>
                 {loading && <Loading />}
-                <div onClick={() => router.back()} className="py-[1rem] ">
-                    <div className="grid grid-flow-col  place-items-center">
-                        <span className="flex place-items-center justify-self-start p-[.5rem]">
-                            <IoIosArrowBack className="text-[1rem]   " />
-                            <p className="text-[.8rem] font-medium ">Back</p>
-                        </span>
-                        <div className="flex place-items-center justify-self-start">
-                            <span className="text-[0.65rem] font-bold">
-                                Stake list
-                            </span>
+
+                {/* Hero Header */}
+                <div className="relative overflow-hidden" style={{ height: "200px" }}>
+                    <Image
+                        src="/homeBg.jpg"
+                        alt="stadium"
+                        fill
+                        className="object-cover object-top"
+                        priority
+                    />
+                    <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,10,60,0.3) 0%, rgba(0,10,60,0.85) 100%)" }} />
+
+                    {/* Back button */}
+                    <button
+                        onClick={() => router.back()}
+                        className="absolute top-4 left-4 z-10 flex items-center gap-1 px-3 py-1.5 rounded-full"
+                        style={{ background: "rgba(255,255,255,0.2)", border: "1px solid rgba(255,255,255,0.4)" }}
+                    >
+                        <IoIosArrowBack className="text-white text-sm" />
+                        <span className="text-white text-xs font-semibold">Back</span>
+                    </button>
+
+                    {/* Chelsea Branding */}
+                    <div className="absolute inset-0 flex flex-col items-center justify-center z-10 pb-2">
+                        <div className="flex items-center gap-3 mb-1">
+                            <Image src="/logo.png" alt="Chelsea" width={44} height={44} className="drop-shadow-lg" />
+                            <div className="flex flex-col items-start">
+                                <span className="text-white font-black text-xl leading-none tracking-wider" style={{ textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>
+                                    CHELSEA
+                                </span>
+                                <div className="px-3 py-0.5 rounded-sm" style={{ background: "linear-gradient(90deg, #1a5fd6, #0d3ea8)" }}>
+                                    <span className="text-white font-bold text-xs tracking-[0.2em]">FOOTBALL</span>
+                                </div>
+                            </div>
                         </div>
-                        <span></span>
+                        <div className="flex items-center gap-2 mt-2">
+                            <svg width="28" height="20" viewBox="0 0 28 20"><path d="M2 10 Q5 2 10 4 Q14 6 14 10 Q14 6 18 4 Q23 2 26 10 Q23 18 18 16 Q14 14 14 10 Q14 14 10 16 Q5 18 2 10Z" fill="none" stroke="#00bfff" strokeWidth="1.5"/></svg>
+                            <span className="font-bold text-xl italic" style={{ color: "#00e5ff", textShadow: "0 0 12px rgba(0,200,255,0.8), 0 2px 4px rgba(0,0,0,0.9)" }}>
+                                Stake List
+                            </span>
+                            <svg width="28" height="20" viewBox="0 0 28 20"><path d="M2 10 Q5 2 10 4 Q14 6 14 10 Q14 6 18 4 Q23 2 26 10 Q23 18 18 16 Q14 14 14 10 Q14 14 10 16 Q5 18 2 10Z" fill="none" stroke="#00bfff" strokeWidth="1.5"/></svg>
+                        </div>
                     </div>
                 </div>
 
-                <div className=" h-[60px] w-[90%] mr-auto ml-auto rounded-[15px] relative  bg-[#e8e8e8] ">
-                    <div className="h-[100%] w-[100%] mr-auto ml-auto rounded-[15px] flex justify-between place-items-center  ">
+                {/* Tab Switcher */}
+                <div className="px-4 py-3" style={{ background: "rgba(0,16,64,0.95)" }}>
+                    <div className="relative h-[46px] rounded-full flex" style={{ background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.2)" }}>
+                        <motion.div
+                            animate={swipe ? { left: "2px" } : { left: "50%" }}
+                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                            className="absolute top-[2px] bottom-[2px] w-[calc(50%-4px)] rounded-full bg-white shadow-md"
+                            style={{ position: "absolute" }}
+                        />
                         <div
-                            className="w-[50%]  h-[100%] flex place-items-center  justify-center z-[1] text-[.8rem] "
+                            className="w-1/2 flex items-center justify-center z-10 text-sm font-bold cursor-pointer"
+                            style={{ color: swipe ? "#1a3a8a" : "white" }}
                             onClick={() => setSwipe(true)}
                         >
                             My Stake
                         </div>
                         <div
-                            onClick={() => setSwipe(false)} //swipe = false
-                            className="w-[50%]  h-[100%] flex place-items-center text-[.8rem]  justify-center z-[1] "
+                            className="w-1/2 flex items-center justify-center z-10 text-sm font-bold cursor-pointer"
+                            style={{ color: !swipe ? "#1a3a8a" : "white" }}
+                            onClick={() => setSwipe(false)}
                         >
                             History
                         </div>
                     </div>
-
-                    <motion.div
-                        variants={variantOne}
-                        animate={swipe ? "justifyCenterTwo" : "justifyCenter"}
-                        className="h-[100%] w-[100%] mr-auto ml-auto rounded-[15px] absolute top-0 left-0  flex place-items-center justify-start shadow-sm  "
-                    >
-                        <div className="ml-[.2rem] mr-[.2rem] w-[45%]  h-[90%] bg-white rounded-[10px] "></div>
-                    </motion.div>
                 </div>
 
-                <div
-                    style={{
-                        background: "#e0f9ef",
-                        border: "1px solid #00db58",
-                        color: "#707d77",
-                    }}
-                    className="h-[38px] hidden font-[600] w-[90%] mr-auto ml-auto rounded-[15px]   border-2 border-black  justify-center mt-[.7rem] place-items-center "
-                >
-                    <span className="text-center text-[.7rem] hidden ">
-                        Total earned from stakes ₹{" "}
-                        <p className="ml-1 "> {amounts / 100 || 0} </p>
-                    </span>
-                </div>
-
-                <div className="h-[58vh] mt-[.6rem] overflow-y-auto relative">
+                {/* Content */}
+                <div className="h-[calc(100vh-310px)] overflow-y-auto pb-6">
                     {swipe ? (
                         <div className="w-full pb-[5rem]">
                             {pendingMatches?.map((match, idx) => (
-                                <Stake
-                                    key={match?.StakeId || idx}
-                                    data={match}
-                                    onClick={() => showPopup(match)}
-                                />
+                                <Stake key={match?.StakeId || idx} data={match} onClick={() => showPopup(match)} />
                             ))}
-
                             {fixedDeposit?.map((item, idx) => (
                                 <div key={idx}>
                                     <FixedDeposit data={item} />
                                 </div>
                             ))}
+                            {pendingMatches?.length === 0 && fixedDeposit?.length === 0 && !loading && (
+                                <p
+                                    style={{ background: "url(./noData.svg) center no-repeat" }}
+                                    className="h-[200px] w-full"
+                                />
+                            )}
                         </div>
                     ) : (
                         <div className="flex flex-col-reverse w-full pb-[5rem]">
@@ -199,32 +227,26 @@ function Page() {
                                     key={match?.StakeId || idx}
                                     id={match?.StakeId}
                                     result={match?.Remark}
-                                    bgColor={
-                                        remarkColors[match?.Remark]?.bg_color
-                                    }
-                                    resultbg={
-                                        remarkColors[match?.Remark]?.remark_color
-                                    }
+                                    bgColor={remarkColors[match?.Remark]?.bg_color}
+                                    resultbg={remarkColors[match?.Remark]?.remark_color}
                                 />
                             ))}
                             {settledMatches?.length <= 0 && (
                                 <p
-                                    style={{
-                                        background:
-                                            "url(./noData.svg) center no-repeat",
-                                    }}
-                                    className="h-full w-full"
-                                ></p>
+                                    style={{ background: "url(./noData.svg) center no-repeat" }}
+                                    className="h-[200px] w-full"
+                                />
                             )}
                         </div>
                     )}
                 </div>
 
+                {/* Cancel Popup */}
                 <motion.div
                     variants={variantOne}
                     animate={iShow ? "showPopup" : "hidePopup"}
                     transition={{ duration: 0.5 }}
-                    className="bg-white h-screen w-screen absolute top-0 left-0 opacity-0 scale-0 z-[6] "
+                    className="bg-white h-screen w-screen absolute top-0 left-0 opacity-0 scale-0 z-[6]"
                 >
                     <Popup
                         image="/cancel.svg"
@@ -232,9 +254,7 @@ function Page() {
                         onClick={() => backBtn()}
                         cancel={() => cancel()}
                         disabled={disabled}
-                        Style={{
-                            backgroundColor: disabled ? "#5A5A5A" : "#1A5FD6",
-                        }}
+                        Style={{ backgroundColor: disabled ? "#5A5A5A" : "#1A5FD6" }}
                     />
                 </motion.div>
             </div>
@@ -254,27 +274,13 @@ function Stake({ onClick, data }) {
     const [stakeTime, setStakeTime] = useState(null);
     const [stakeMin, setStakeMin] = useState(null);
 
-    // console.log(data);
-
     useEffect(() => {
         const MatchTime = new Date(data?.StartsAt);
-
         const betTime = new Date(data?.createdAt);
 
         if (!isNaN(betTime.getTime())) {
-            // If betTime is a valid Date object
-            const stakeTime = new Date(betTime);
-
-            setStakeTime(
-                stakeTime.getHours() > 12
-                    ? stakeTime.getHours() - 12
-                    : 0 + "" + stakeTime.getHours()
-            );
-
-            setStakeTime(stakeTime.getHours());
-            setStakeMin(stakeTime.getMinutes());
-        } else {
-            console.error("Invalid createdAt data:", data?.createdAt);
+            setStakeTime(betTime.getHours());
+            setStakeMin(betTime.getMinutes());
         }
 
         updateTime(MatchTime);
@@ -285,7 +291,6 @@ function Stake({ onClick, data }) {
     function calculateTimeLeft() {
         const difference = +new Date(MatchStartTime) - +new Date();
         let timeLeft = {};
-
         if (difference > 0) {
             timeLeft = {
                 days: Math.floor(difference / (1000 * 60 * 60 * 24)),
@@ -306,289 +311,205 @@ function Stake({ onClick, data }) {
                 setShowCancelButton(false);
             }
         }, 1000);
-
         return () => clearTimeout(timer);
     }, [timeLeft]);
 
-    // ------------------------------------------------------------------------------------
     const btnControl = () => {
         setDisabled(true);
-
-        setTimeout(() => {
-            setDisabled(false);
-        }, 60000); // 1 minute in milliseconds
+        setTimeout(() => setDisabled(false), 60000);
         onClick();
     };
 
+    const padded = (n) => String(n).padStart(2, "0");
+    const matchTimeStr = `${padded(MatchStartTime.getHours())}:${padded(MatchStartTime.getMinutes())}`;
+    const stakeTimeStr = stakeTime !== null ? `${padded(stakeTime)}:${padded(stakeMin)}` : "--:--";
+
     return (
-        <div className="border-2 mb-2 border-gray-[#e2dbd3] min-h-min w-[90%] mr-auto ml-auto rounded-[15px] mt-[.5rem] bg-[#fbf3eb] shadow-sm relative pb-4 ">
-            <div className="w-max mr-auto ml-auto px-[1rem] py-[.2rem] rounded-b-lg font-semibold bg-[#ec8220] text-white text-[.6rem] ">
-                Pending
-            </div>
-            <div className="text-center text-[.65rem] font-bold my-[.5rem] ">
-                {data?.LeagueName || "no league available"}
-            </div>
-
-            <div className=" flex justify-between place-items-center w-[95%] mr-auto ml-auto ">
-                <div className="w-[35%]  flex flex-col place-items-center   ">
-                    <div className=" h-[40px] w-[40px] rounded-[100%] ">
-                        <Image
-                            src={Team_a_logo || "/search.png"}
-                            onError={() => update_logo_a(null)}
-                            alt="teamlogo"
-                            width={150}
-                            height={150}
-                        />
-                    </div>
-                    <p className=" leading-3 text-xs  line-clamp-2 flex-[2]  font-bold capitalize w-[95%] text-center overflow-ellipsis break-words ">
-                        {data?.Team_a || "no team available"}
-                    </p>
-                </div>
-
-                <div className="flex  flex-col place-items-center  ">
-                    <p className="text-red-600 font-[700] text-[.8rem] ">
-                        {MatchStartTime.getHours()}:
-                        {MatchStartTime.getMinutes()}
-                    </p>
-                    <p className="font-[600] text-[.7rem] ">
-                        {MatchStartTime.getDate()}
-                        {MatchStartTime.toDateString().slice(3, 8)}
-                    </p>
-                </div>
-
-                <div className="w-[35%]  flex flex-col place-items-center   ">
-                    <div className=" h-[40px] w-[40px] rounded-[100%] ">
-                        <Image
-                            src={Team_b_logo || "/search.png"}
-                            onError={() => update_logo_b(null)}
-                            alt="teamlogo"
-                            width={150}
-                            height={150}
-                        />
-                    </div>
-                    <p className="  leading-3 text-xs  line-clamp-2 flex-[2]  font-bold capitalize w-[95%] text-center overflow-ellipsis break-words ">
-                        {data?.Team_b || "no team b available"}
-                    </p>
-                </div>
-            </div>
-
-            <hr className=" w-[88%] mr-auto ml-auto mt-[.7rem] bg-black  " />
-
-            <div className=" mt-[.3rem] w-[87%] mr-auto ml-auto ">
-                <div
-                    className="flex  justify-between text-xs line-clamp-1 font-[600] "
-                    style={{ color: "gray" }}
+        <div
+            className="w-[90%] mx-auto mb-3 mt-3 rounded-2xl overflow-hidden"
+            style={{
+                background: "linear-gradient(135deg, #0d2060 0%, #1a3fa0 50%, #0d2060 100%)",
+                border: "1px solid rgba(100,150,255,0.35)",
+                boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
+            }}
+        >
+            {/* Pending badge */}
+            <div className="flex justify-center pt-3 pb-2">
+                <span
+                    className="px-8 py-1 rounded-full text-white font-black text-sm tracking-wide"
+                    style={{ background: "linear-gradient(90deg, #d4a000, #f0c000, #d4a000)", boxShadow: "0 2px 8px rgba(200,150,0,0.5)" }}
                 >
-                    <p className="">Stake ID : {data?.StakeId}</p>
-                    <span className="w-[50%] line-clamp-1 text-ellipsis  flex  ">
-                        Stake Time{" "}
-                        {(MatchStartTime.getDate() < 10
-                            ? "0" + MatchStartTime.getDate()
-                            : MatchStartTime.getDate()) +
-                            MatchStartTime?.toString().slice(3, 7)}
-                        <p className="ml-2">
-                            {/* {MatchStartTime.getHours() > 12
-                ? `${MatchStartTime.getHours() - 12}`
-                : `0${MatchStartTime.getHours()}`}
-              :
-              {MatchStartTime.getMinutes() < 10
-                ? `0${MatchStartTime.getMinutes()}`
-                : `${MatchStartTime.getMinutes()}`} */}
-                            {/* {stakeTime} */}
-                            {stakeTime}:{stakeMin}
-                        </p>
-                    </span>
-                </div>
+                    Pending
+                </span>
+            </div>
 
-                <div
-                    className="flex  justify-between text-xs line-clamp-1 font-[600] "
-                    style={{ color: "gray" }}
-                >
-                    <p className="line-clamp-1 text-ellipsis">
-                        Stake Amount {Number(data?.BetAmount) / 100 || 0}
+            {/* League name */}
+            {data?.LeagueName && (
+                <p className="text-center text-[10px] text-blue-200 font-semibold mb-1 px-4">{data.LeagueName}</p>
+            )}
+
+            {/* Teams */}
+            <div className="flex justify-between items-center px-4 py-2">
+                <div className="flex flex-col items-center w-[38%]">
+                    <ShieldIcon logo={Team_a_logo} onError={() => update_logo_a(null)} />
+                    <p className="text-white text-[11px] font-bold text-center mt-1 leading-tight line-clamp-2">
+                        {data?.Team_a || "Team A"}
                     </p>
-                    <span className="w-[50%]  text-nowrap flex line-clamp-1 text-ellipsis ">
-                        Estimated Income
-                        <p
-                            className="text-nowrap ml-[.4rem] "
-                            style={{ color: "#00db58" }}
-                        >
-                            {(
-                                ((Number(data?.BetAmount) / 100) *
-                                    data?.Percentage) /
-                                    100 -
-                                ((((Number(data?.BetAmount) / 100) *
-                                    data?.Percentage) /
-                                    100) *
-                                    5) /
-                                    100
-                            ).toFixed(2) || 0}
-                        </p>{" "}
+                </div>
+
+                <div className="flex flex-col items-center">
+                    <span className="text-white font-black text-xl" style={{ textShadow: "0 0 10px rgba(255,255,255,0.5)" }}>VS</span>
+                    <span className="text-blue-200 text-[10px] font-semibold mt-0.5">{matchTimeStr}</span>
+                    <span className="text-blue-300 text-[9px]">
+                        {MatchStartTime.getDate()}{MatchStartTime.toDateString().slice(3, 8)}
                     </span>
                 </div>
 
-                <div className="flex  justify-between text-xs line-clamp-1  font-extrabold leading-4 ">
-                    <span className="flex place-items-center  ">
-                        Score FT{" "}
-                        <p className="text-red-600 text-[.8rem] pl-[0.1rem] font-extrabold ">
-                            {data?.Score_a}-{data?.Score_b}
-                        </p>
-                    </span>
-                    <span className="w-[50%] flex place-items-center ">
-                        Odds{" "}
-                        <p
-                            className=" ml-[.3rem] "
-                            style={{ color: "#00db58" }}
-                        >
-                            {" "}
-                            {data?.Percentage}%
-                        </p>{" "}
-                    </span>
+                <div className="flex flex-col items-center w-[38%]">
+                    <ShieldIcon logo={Team_b_logo} onError={() => update_logo_b(null)} />
+                    <p className="text-white text-[11px] font-bold text-center mt-1 leading-tight line-clamp-2">
+                        {data?.Team_b || "Team B"}
+                    </p>
                 </div>
             </div>
 
+            {/* Divider */}
+            <div className="mx-4 my-1" style={{ height: "1px", background: "rgba(255,255,255,0.15)" }} />
+
+            {/* Stake ID and Time row */}
+            <div className="flex justify-between items-center px-4 py-2">
+                <div className="flex items-center gap-1.5">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                        <rect x="1" y="3" width="12" height="8" rx="1.5" stroke="#f0c000" strokeWidth="1.2"/>
+                        <path d="M4 3V2M10 3V2" stroke="#f0c000" strokeWidth="1.2" strokeLinecap="round"/>
+                        <path d="M5 7h4M7 6v2" stroke="#f0c000" strokeWidth="1" strokeLinecap="round"/>
+                    </svg>
+                    <span className="text-blue-200 text-[10px]">Stake ID :</span>
+                    <span className="text-white text-[10px] font-bold">{data?.StakeId}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                        <circle cx="6.5" cy="6.5" r="5.5" stroke="#f0c000" strokeWidth="1.2"/>
+                        <path d="M6.5 3.5V6.5L8.5 8" stroke="#f0c000" strokeWidth="1.2" strokeLinecap="round"/>
+                    </svg>
+                    <span className="text-blue-200 text-[10px]">Time :</span>
+                    <span className="text-white text-[10px] font-bold">{stakeTimeStr}</span>
+                </div>
+            </div>
+
+            {/* Additional info */}
+            <div className="px-4 pb-1 space-y-1">
+                <div className="flex justify-between text-[10px]">
+                    <span className="text-blue-200">Stake Amount</span>
+                    <span className="text-white font-semibold">₹{Number(data?.BetAmount) / 100 || 0}</span>
+                </div>
+                <div className="flex justify-between text-[10px]">
+                    <span className="text-blue-200">Estimated Income</span>
+                    <span className="font-semibold" style={{ color: "#00e676" }}>
+                        ₹{(((Number(data?.BetAmount) / 100) * data?.Percentage) / 100 - ((((Number(data?.BetAmount) / 100) * data?.Percentage) / 100) * 5) / 100).toFixed(2) || 0}
+                    </span>
+                </div>
+                <div className="flex justify-between text-[10px]">
+                    <span className="text-blue-200">Score FT</span>
+                    <span className="font-bold" style={{ color: "#ff5252" }}>{data?.Score_a}-{data?.Score_b}</span>
+                    <span className="text-blue-200">Odds</span>
+                    <span className="font-semibold" style={{ color: "#00e676" }}>{data?.Percentage}%</span>
+                </div>
+            </div>
+
+            {/* Cancel button */}
             {showCancelButton && (
-                <button
-                    onClick={() => btnControl()}
-                    disabled={disabled}
-                    style={{ backgroundColor: disabled ? "gray" : "#034694" }}
-                    className=" bg-[#034694]  w-[85%] h-[2.5rem] mr-auto ml-auto block  mt-[1rem] rounded-[5px] font-bold text-white  text-[0.8rem] "
-                >
-                    Cancel Stake
-                </button>
+                <div className="px-4 pb-4 pt-2">
+                    <button
+                        onClick={btnControl}
+                        disabled={disabled}
+                        className="w-full py-2.5 rounded-full font-black text-white text-sm tracking-wide"
+                        style={{
+                            background: disabled ? "#555" : "linear-gradient(90deg, #cc0000, #ff2222, #cc0000)",
+                            boxShadow: disabled ? "none" : "0 3px 12px rgba(200,0,0,0.5)",
+                        }}
+                    >
+                        Cancellation
+                    </button>
+                </div>
             )}
         </div>
     );
 }
 
-function FixedDeposit({ onClick, data }) {
-    function calculateTimeLeft() {
-        const difference = +new Date(MatchStartTime) - +new Date();
-        let timeLeft = {};
-
-        if (difference > 0) {
-            timeLeft = {
-                days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-                hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-                minutes: Math.floor((difference / 1000 / 60) % 60),
-                seconds: Math.floor((difference / 1000) % 60),
-            };
-        }
-        return timeLeft;
-    }
-
-    // useEffect(() => {
-    //   const timer = setTimeout(() => {
-    //     setTimeLeft(calculateTimeLeft());
-    //     if (timeLeft.minutes > 5) {
-    //       setShowCancelButton(true);
-    //     } else {
-    //       setShowCancelButton(false);
-    //     }
-    //   }, 1000);
-
-    //   return () => clearTimeout(timer);
-    // }, [timeLeft]);
-
-    // ------------------------------------------------------------------------------------
-    // const btnControl = () => {
-    //   setDisabled(true);
-
-    //   setTimeout(() => {
-    //     setDisabled(false);
-    //   }, 60000); // 1 minute in milliseconds
-    //   onClick();
-    // };
-
+function FixedDeposit({ data }) {
     return (
-        <div className="border-2 mb-2 border-gray-[#e2dbd3] min-h-min w-[90%] mr-auto ml-auto rounded-[15px] mt-[.5rem] bg-[#fbf3eb] shadow-sm relative pb-4 ">
-            <div className="w-max mr-auto ml-auto px-[1rem] py-[.2rem] rounded-b-lg font-semibold bg-[#ec8220] text-white text-[.6rem] ">
-                Pending
-            </div>
-            <div className="text-center text-[.65rem] font-bold my-[.5rem] ">
-                Fixed Deposit
-            </div>
-
-            <div className=" flex justify-between place-items-center w-[95%] mr-auto ml-auto ">
-                <div className="w-[35%]  flex flex-col place-items-center   ">
-                    <p className=" leading-3 text-xs  line-clamp-2 flex-[2]  font-bold capitalize w-[95%] text-center overflow-ellipsis break-words ">
-                        FD
-                    </p>
-                </div>
-
-                <div className="flex  flex-col place-items-center  ">
-                    <p className="text-red-600 font-[700] text-[.8rem] ">
-                        {new Date(data.createdAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                        })}
-                    </p>
-                    <p className="font-[600] text-[.7rem] ">
-                        {data.Duration} days
-                    </p>
-                </div>
-
-                <div className="w-[35%]  flex flex-col place-items-center">
-                    <p className="  leading-3 text-xs  line-clamp-2 flex-[2]  font-bold capitalize w-[95%] text-center overflow-ellipsis break-words ">
-                        FD
-                    </p>
-                </div>
-            </div>
-
-            <hr className=" w-[88%] mr-auto ml-auto mt-[.7rem] bg-black  " />
-
-            <div className=" mt-[.3rem] w-[87%] mr-auto ml-auto ">
-                <div
-                    className="flex  justify-between text-xs line-clamp-1 font-[600] "
-                    style={{ color: "gray" }}
+        <div
+            className="w-[90%] mx-auto mb-3 mt-3 rounded-2xl overflow-hidden"
+            style={{
+                background: "linear-gradient(135deg, #0d2060 0%, #1a3fa0 50%, #0d2060 100%)",
+                border: "1px solid rgba(100,150,255,0.35)",
+                boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
+            }}
+        >
+            {/* Pending badge */}
+            <div className="flex justify-center pt-3 pb-2">
+                <span
+                    className="px-8 py-1 rounded-full text-white font-black text-sm tracking-wide"
+                    style={{ background: "linear-gradient(90deg, #d4a000, #f0c000, #d4a000)", boxShadow: "0 2px 8px rgba(200,150,0,0.5)" }}
                 >
-                    <span className="w-[50%] flex place-items-center ">
-                        Odds{" "}
-                        <p
-                            className=" ml-[.3rem] "
-                            style={{ color: "#00db58" }}
-                        >
-                            {" "}
-                            {data?.Percent}%
-                        </p>{" "}
+                    Pending
+                </span>
+            </div>
+
+            <p className="text-center text-blue-200 text-xs font-bold mb-3">Fixed Deposit</p>
+
+            <div className="flex justify-between items-center px-6 py-2">
+                <div className="flex flex-col items-center">
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.1)", border: "2px solid rgba(240,192,0,0.6)" }}>
+                        <span className="text-yellow-300 font-black text-sm">FD</span>
+                    </div>
+                </div>
+                <div className="flex flex-col items-center">
+                    <span className="text-white font-black text-xl">VS</span>
+                    <span className="text-blue-200 text-[10px] font-semibold">
+                        {new Date(data.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </span>
-                    <span className="w-[50%] line-clamp-1 text-ellipsis  flex  ">
-                        Stake Time{" "}
-                        <p className="ml-2">
-                            {new Date(data.createdAt).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                            })}
-                        </p>
+                    <span className="text-blue-300 text-[9px]">{data.Duration} days</span>
+                </div>
+                <div className="flex flex-col items-center">
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.1)", border: "2px solid rgba(240,192,0,0.6)" }}>
+                        <span className="text-yellow-300 font-black text-sm">FD</span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="mx-4 my-1" style={{ height: "1px", background: "rgba(255,255,255,0.15)" }} />
+
+            <div className="flex justify-between items-center px-4 py-2">
+                <div className="flex items-center gap-1.5">
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                        <circle cx="6.5" cy="6.5" r="5.5" stroke="#f0c000" strokeWidth="1.2"/>
+                        <path d="M6.5 3.5V6.5L8.5 8" stroke="#f0c000" strokeWidth="1.2" strokeLinecap="round"/>
+                    </svg>
+                    <span className="text-blue-200 text-[10px]">Time :</span>
+                    <span className="text-white text-[10px] font-bold">
+                        {new Date(data.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </span>
                 </div>
+            </div>
 
-                <div
-                    className="flex  justify-between text-xs line-clamp-1 font-[600] "
-                    style={{ color: "gray" }}
-                >
-                    <p className="line-clamp-1 text-ellipsis">
-                        Stake Amount{" "}
-                        {Number(data?.Amount).toFixed(2) / 100 || 0}
-                    </p>
-
-                    <span className="w-[50%]  text-nowrap flex line-clamp-1 text-ellipsis ">
-                        Estimated Income
-                        <p
-                            className="text-nowrap ml-[.4rem] "
-                            style={{ color: "#00db58" }}
-                        >
-                            {(data.Amount / 100) *
-                                Math.pow(
-                                    1 + Number(data.Percent) / 100,
-                                    Number(data.Duration)
-                                ).toFixed(2) || 0.0}
-                        </p>{" "}
+            <div className="px-4 pb-4 space-y-1">
+                <div className="flex justify-between text-[10px]">
+                    <span className="text-blue-200">Stake Amount</span>
+                    <span className="text-white font-semibold">₹{Number(data?.Amount).toFixed(2) / 100 || 0}</span>
+                </div>
+                <div className="flex justify-between text-[10px]">
+                    <span className="text-blue-200">Estimated Income</span>
+                    <span className="font-semibold" style={{ color: "#00e676" }}>
+                        ₹{(data.Amount / 100) * Math.pow(1 + Number(data.Percent) / 100, Number(data.Duration)).toFixed(2) || 0}
                     </span>
+                </div>
+                <div className="flex justify-between text-[10px]">
+                    <span className="text-blue-200">Odds</span>
+                    <span className="font-semibold" style={{ color: "#00e676" }}>{data?.Percent}%</span>
                 </div>
             </div>
         </div>
     );
 }
-
-// 7.1676 - 0.35838
