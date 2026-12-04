@@ -377,11 +377,11 @@ function StakeCard({ data, onCancel, idx }) {
                 </div>
             </div>
 
-            {/* Extra info row */}
-            <div style={{ margin: "0 10px 10px", display: "flex", justifyContent: "space-between", fontSize: 10 }}>
-                <span style={{ color: "rgba(200,230,255,0.75)" }}>Amount: <span style={{ color: "white", fontWeight: 700 }}>₹{Number(data?.BetAmount) / 100 || 0}</span></span>
-                <span style={{ color: "rgba(200,230,255,0.75)" }}>Odds: <span style={{ color: "#6fffaa", fontWeight: 700 }}>{data?.Percentage}%</span></span>
-                <span style={{ color: "rgba(200,230,255,0.75)" }}>Score: <span style={{ color: "#ff7070", fontWeight: 700 }}>{data?.Score_a}-{data?.Score_b}</span></span>
+            {/* Amount row */}
+            <div style={{ margin: "0 10px 10px", display: "flex", justifyContent: "center" }}>
+                <span style={{ color: "rgba(200,230,255,0.85)", fontSize: 15, fontWeight: 700 }}>
+                    Amount: <span style={{ color: "white", fontSize: 16, fontWeight: 900 }}>₹{Number(data?.BetAmount) / 100 || 0}</span>
+                </span>
             </div>
 
             {/* Cancellation button */}
