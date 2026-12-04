@@ -44,7 +44,10 @@ function buildTrees(allUsers) {
     const activeSet   = new Set(); // codes of users who have deposited
 
     for (const u of allUsers) {
-        if (!u.FirstDeposit) activeSet.add(u.InvitationCode);
+        // Only count members whose first deposit happened on/after BASE_DATE (3 Dec 2026)
+        if (!u.FirstDeposit && u.FirstDepositDate && new Date(u.FirstDepositDate) >= BASE_DATE) {
+            activeSet.add(u.InvitationCode);
+        }
         if (u.ParentInv) {
             if (!childrenMap.has(u.ParentInv)) childrenMap.set(u.ParentInv, []);
             childrenMap.get(u.ParentInv).push(u.InvitationCode);
@@ -105,20 +108,26 @@ export async function POST(request) {
 
         const { childrenMap, activeSet } = buildTrees(allUsers);
 
-        // Find users who have at least one claimable tier this cycle
+        // Find users who qualify for a band salary this cycle.
+        // Band salary: pay only the HIGHEST qualifying tier (not accumulated sum).
+        // If user was already paid this cycle, skip them.
         const toProcess = [];
         for (const user of allUsers) {
             const paidTiers   = getPaidTiers(user, cycle.cycleStart);
+            if (paidTiers.length > 0) continue; // already paid this cycle
+
             const activeCount = countActiveDescendants(user.InvitationCode, childrenMap, activeSet);
 
-            const claimable = TIERS.filter(
-                (t) => activeCount >= t.members && !paidTiers.includes(t.members)
-            );
-            if (claimable.length === 0) continue;
+            // Highest tier the user qualifies for
+            const bandTier = [...TIERS].reverse().find((t) => activeCount >= t.members);
+            if (!bandTier) continue;
 
-            const totalAmount  = claimable.reduce((s, t) => s + t.salary, 0);
-            const newPaidTiers = [...paidTiers, ...claimable.map((t) => t.members)];
-            toProcess.push({ user, claimable, totalAmount, newPaidTiers });
+            toProcess.push({
+                user,
+                bandTier,
+                totalAmount:  bandTier.salary,
+                newPaidTiers: [bandTier.members],
+            });
         }
 
         if (toProcess.length === 0) {
@@ -139,13 +148,13 @@ export async function POST(request) {
             },
         }));
 
-        const txDocs = toProcess.map(({ user, claimable, totalAmount }) => ({
+        const txDocs = toProcess.map(({ user, bandTier, totalAmount }) => ({
             UserName:      user.UserName,
             TransactionId: randomBytes(15).toString("hex").slice(0, 15),
             Amount:        totalAmount,
             Type:          "weekly salary",
             Method:        "reward",
-            Remark:        `Auto weekly salary — ${claimable.length} tier(s)`,
+            Remark:        `Weekly salary band ${bandTier.members} members — ₹${totalAmount / 100}`,
             Status:        1,
             Date:          today,
             Parent:        user.Parent || "",

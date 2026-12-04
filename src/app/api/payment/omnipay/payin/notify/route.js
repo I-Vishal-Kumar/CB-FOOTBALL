@@ -92,6 +92,7 @@ export async function POST(request) {
                 {
                     $inc: { Balance: amount + amount * 0.06, Profit: amount * 0.06, Deposited: amount, ValidDeposit: amount },
                     FirstDeposit: false,
+                    FirstDepositDate: new Date(),
                 },
                 { session: Session }
             );

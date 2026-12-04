@@ -106,7 +106,7 @@ export async function POST(request) {
                         Deposited:    amount,
                         ValidDeposit: amount,
                     },
-                    $set: { FirstDeposit: false },
+                    $set: { FirstDeposit: false, FirstDepositDate: new Date() },
                 },
                 { session: Session }
             );

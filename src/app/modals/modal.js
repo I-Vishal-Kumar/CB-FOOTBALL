@@ -47,6 +47,7 @@ const UserSchema = new Schema(
                 AppName: "",
             },
         },
+        FirstDepositDate:       { type: Date, default: null },
         WeeklySalaryCycleStart: { type: Date, default: null },
         WeeklySalaryPaidTiers:  { type: [Number], default: [] },
     },

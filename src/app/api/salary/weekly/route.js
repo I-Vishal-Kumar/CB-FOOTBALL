@@ -80,7 +80,12 @@ async function getActiveDownlineCount(userName) {
                         $filter: {
                             input: "$downline",
                             as: "m",
-                            cond: { $eq: ["$$m.FirstDeposit", false] },
+                            cond: {
+                                $and: [
+                                    { $eq:  ["$$m.FirstDeposit", false] },
+                                    { $gte: ["$$m.FirstDepositDate", BASE_DATE] },
+                                ],
+                            },
                         },
                     },
                 },
@@ -125,16 +130,18 @@ export async function GET() {
 
         const activeCount = await getActiveDownlineCount(UserName);
 
+        // Band salary: highest qualifying tier only (not accumulated)
+        const alreadyPaid = paidTiers.length > 0;
+        const bandTier    = [...TIERS].reverse().find((t) => activeCount >= t.members) || null;
+
         const tiers = TIERS.map((t) => ({
             members:  t.members,
             salary:   t.salary / 100,
-            eligible: activeCount >= t.members,
+            isBand:   bandTier?.members === t.members,  // current band the user is in
             paid:     paidTiers.includes(t.members),
         }));
 
-        const totalClaimable = TIERS
-            .filter((t) => activeCount >= t.members && !paidTiers.includes(t.members))
-            .reduce((sum, t) => sum + t.salary / 100, 0);
+        const totalClaimable = (!alreadyPaid && bandTier) ? bandTier.salary / 100 : 0;
 
         return NextResponse.json({
             status: 200,

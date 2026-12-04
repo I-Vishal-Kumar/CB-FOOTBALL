@@ -153,6 +153,7 @@ async function settleDeposit(data) {
                     },
                     $set: {
                         FirstDeposit: false,
+                        FirstDepositDate: new Date(),
                         VipLevel: vip_level,
                     },
                 },

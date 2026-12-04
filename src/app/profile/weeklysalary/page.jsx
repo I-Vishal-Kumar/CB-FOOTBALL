@@ -139,12 +139,12 @@ export default function WeeklySalaryPage() {
                                 <span className="text-right">Status</span>
                             </div>
 
-                            {(data?.tiers ?? TIERS.map((t) => ({ ...t, eligible: false, paid: false }))).map(
+                            {(data?.tiers ?? TIERS.map((t) => ({ ...t, isBand: false, paid: false }))).map(
                                 (tier, idx) => (
                                     <div
                                         key={idx}
                                         className={`grid grid-cols-3 px-4 py-3 border-t border-gray-50 ${
-                                            tier.paid ? "bg-green-50" : tier.eligible ? "bg-blue-50" : ""
+                                            tier.paid ? "bg-green-50" : tier.isBand ? "bg-blue-50" : ""
                                         }`}
                                     >
                                         <div className="flex items-center space-x-2">
@@ -161,9 +161,9 @@ export default function WeeklySalaryPage() {
                                                 <span className="text-xs font-semibold text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
                                                     Paid ✓
                                                 </span>
-                                            ) : tier.eligible ? (
+                                            ) : tier.isBand ? (
                                                 <span className="text-xs font-semibold text-blue-600 bg-blue-100 px-2 py-0.5 rounded-full">
-                                                    Eligible
+                                                    Your Band
                                                 </span>
                                             ) : (
                                                 <span className="text-xs text-gray-400">
@@ -182,7 +182,8 @@ export default function WeeklySalaryPage() {
                             <p>• Cycles run globally — everyone's cycle starts on 3 Dec 2026 and resets every 7 days.</p>
                             <p>• Invite members who make at least one deposit to count as "active".</p>
                             <p>• Count includes all 6 levels of your downline.</p>
-                            <p>• Each tier is paid once per cycle. Claim any time within the 7 days.</p>
+                            <p>• You earn the salary of your highest band only — not an accumulated sum.</p>
+                            <p>• Salary is auto-credited on day 7 of the cycle.</p>
                         </div>
                     </div>
                 )}

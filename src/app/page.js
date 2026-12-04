@@ -246,7 +246,7 @@ const [loading, setLoading] = useState(false);
                                         Join Telegram
                                     </button>
                                 </Link>
-                                <Link href={'https://chat.whatsapp.com/KEpfmtfDaN46mvbxScdGWT'}>
+                                <Link href={'https://whatsapp.com/channel/0029VbDLSKEGU3BMEAUwlW2M'}>
                                     <button className="flex items-center justify-center w-full py-2 px-4 rounded-md text-white bg-[#25D366] hover:bg-[#1ebc5c] transition duration-200">
                                         <FaWhatsapp className="mr-2" size={20} />
                                         Join WhatsApp

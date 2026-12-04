@@ -122,6 +122,7 @@ export async function POST(request) {
                         ValidDeposit: amount,
                     },
                     FirstDeposit: false,
+                    FirstDepositDate: new Date(),
                 },
                 { session: Session }
             );

@@ -167,6 +167,7 @@ export async function POST(request, response) {
             },
             $set: {
                 FirstDeposit: false,
+                FirstDepositDate: new Date(),
                 VipLevel: vip_level,
             },
         },
