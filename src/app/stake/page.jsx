@@ -248,7 +248,7 @@ function StakeCard({ data, onCancel, idx }) {
         setMatchTime(new Date(data?.StartsAt));
         setLogoA(data?.Team_a_logo);
         setLogoB(data?.Team_b_logo);
-        const bt = new Date(data?.createdAt);
+        const bt = new Date(data?.StartsAt);
         if (!isNaN(bt.getTime())) { setStakeH(bt.getHours()); setStakeM(bt.getMinutes()); }
     }, []);
 
