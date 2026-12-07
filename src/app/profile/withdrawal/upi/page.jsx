@@ -12,8 +12,8 @@ import Loading from "@/app/components/Loading";
 import Back from "@/app/components/LiveChats/Back";
 
 const MIN_AMOUNT = 500;
-const MAX_AMOUNT = 50000;
-const FEE_PCT = 10;
+const MAX_AMOUNT = 9000;
+const FEE_PCT = 12;
 
 function Page() {
     const { userBalance, userOtherData, getBalance } = useContext(UserContext);
@@ -303,14 +303,28 @@ function Page() {
 
 export default Page;
 
+const UPI_SUFFIXES = [
+    "phonepe","mbk","fam","omni","ptyes","ptm","paytm","ybl","ibl","axl","apl","yapl",
+    "okhdfcbank","okicici","oksbi","okaxis","sbi","hdfcbank","icici","axisbank","kotak",
+    "pnb","upi","freecharge","mobikwik","jio","airtel","citi","hsbc","aubank","bandhan",
+];
+
 function AddUpiSheet({ onClose, existingUpiId, existingHolder, isUpdating }) {
     const { getAlert } = useContext(AlertContext);
-    const [upiId, setUpiId] = useState(existingUpiId || "");
+
+    // Split existing UPI ID into prefix + suffix for pre-fill
+    const existingPrefix = existingUpiId?.includes("@") ? existingUpiId.split("@")[0] : (existingUpiId || "");
+    const existingSuffix = existingUpiId?.includes("@") ? existingUpiId.split("@")[1] : "paytm";
+
+    const [upiPrefix, setUpiPrefix] = useState(existingPrefix);
+    const [upiSuffix, setUpiSuffix] = useState(UPI_SUFFIXES.includes(existingSuffix) ? existingSuffix : "paytm");
     const [accountHolder, setAccountHolder] = useState(existingHolder || "");
     const [withdrawCode, setWithdrawCode] = useState("");
 
+    const fullUpiId = upiPrefix ? `${upiPrefix}@${upiSuffix}` : "";
+
     async function save() {
-        if (!upiId || !accountHolder || !withdrawCode) {
+        if (!upiPrefix.trim() || !accountHolder || !withdrawCode) {
             getAlert("opps", "All fields are required");
             return;
         }
@@ -319,7 +333,7 @@ function AddUpiSheet({ onClose, existingUpiId, existingHolder, isUpdating }) {
             const res = await fetch("/api/profile/account", {
                 method: "POST",
                 headers: { "content-type": "application/json" },
-                body: JSON.stringify({ isUpiBank: true, UpiId: upiId, AccountHolder: accountHolder, WithdrawCode: withdrawCode }),
+                body: JSON.stringify({ isUpiBank: true, UpiId: fullUpiId, AccountHolder: accountHolder, WithdrawCode: withdrawCode }),
             });
             const data = await res.json();
             if (data?.status === 200) {
@@ -350,17 +364,32 @@ function AddUpiSheet({ onClose, existingUpiId, existingHolder, isUpdating }) {
                 <div className="space-y-4">
                     <div>
                         <label className="block text-[0.6rem] capitalize font-semibold mb-1 text-black">
-                            UPI ID (e.g. name@paytm, 9876543210@upi)
+                            UPI ID
                         </label>
-                        <div className="ring-[1.5px] ring-[#034694] rounded-md py-2 px-3">
+                        <div className="ring-[1.5px] ring-[#034694] rounded-md py-2 px-3 flex items-center gap-1">
                             <input
                                 type="text"
-                                value={upiId}
-                                onChange={(e) => setUpiId(e.target.value)}
-                                placeholder="yourname@bank"
-                                className="w-full bg-transparent outline-none text-sm text-gray-700"
+                                value={upiPrefix}
+                                onChange={(e) => setUpiPrefix(e.target.value.replace(/[@\s]/g, ""))}
+                                placeholder="mobilenumber or name"
+                                className="flex-1 min-w-0 bg-transparent outline-none text-sm text-gray-700"
                             />
+                            <span className="text-sm text-gray-400 font-semibold shrink-0">@</span>
+                            <select
+                                value={upiSuffix}
+                                onChange={(e) => setUpiSuffix(e.target.value)}
+                                className="shrink-0 bg-transparent outline-none text-sm text-gray-700 font-semibold"
+                            >
+                                {UPI_SUFFIXES.map((s) => (
+                                    <option key={s} value={s}>{s}</option>
+                                ))}
+                            </select>
                         </div>
+                        {fullUpiId && (
+                            <p className="text-[0.6rem] text-gray-500 mt-1 px-1">
+                                Full UPI ID: <span className="font-semibold text-gray-700">{fullUpiId}</span>
+                            </p>
+                        )}
                     </div>
 
                     <div>

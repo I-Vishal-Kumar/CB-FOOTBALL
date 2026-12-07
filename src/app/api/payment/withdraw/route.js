@@ -68,8 +68,8 @@ export async function POST(request) {
         } else if (body?.isUpiBank) {
             if (Amount < 500)
                 throw new CustomError(705, "Minimum UPI withdrawal amount is ₹500", {});
-            if (Amount > 50000)
-                throw new CustomError(705, "Maximum UPI withdrawal amount is ₹50,000", {});
+            if (Amount > 9000)
+                throw new CustomError(705, "Maximum UPI withdrawal amount is ₹9,000", {});
             // UPI only works with RynPay - check admin gateway
             const adminGwDoc = await ADMIN.findOne({}, { "GatewaySettings.PayoutGateway": 1 });
             const payoutGateway = adminGwDoc?.GatewaySettings?.PayoutGateway || "jazpays";
@@ -392,7 +392,7 @@ async function updateUserUpi(UserName, Amount, Session, WithdrawCode) {
 
 async function sendRynpayUpiPayout(TransactionId, Amount, Bank) {
     if (!rynpayConfig().userToken) return;
-    const payoutRupees = Math.floor((Amount / 100) * 0.9);
+    const payoutRupees = Math.floor((Amount / 100) * 0.88); // 12% fee for UPI
     if (payoutRupees < RYNPAY_MIN_AMOUNT || payoutRupees > RYNPAY_MAX_AMOUNT) {
         console.log(`[RYNPAY-UPI-PAYOUT] skipped txId=${TransactionId} amount=${payoutRupees} (out of range)`);
         return;
