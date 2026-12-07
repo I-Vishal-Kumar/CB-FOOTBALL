@@ -305,6 +305,27 @@ function Page() {
                             </div>
                         </div>
 
+                        <div
+                            onClick={() => router.push("/profile/withdrawal/upi")}
+                            style={{
+                                boxShadow: "0px 2px 8px 1px rgb(0,0,0,0.1) ",
+                            }}
+                            className="flex items-center py-2 rounded-[19px] px-2 bg-[#fff]"
+                        >
+                            <div className="h-full w-full flex justify-center items-center flex-[1]">
+                                <svg width="25" height="25" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="2" y="6" width="26" height="18" rx="3" stroke="#6366f1" strokeWidth="2"/>
+                                    <text x="15" y="19" textAnchor="middle" fontSize="8" fontWeight="bold" fill="#6366f1">UPI</text>
+                                </svg>
+                            </div>
+                            <div className="h-full w-full flex-[4] capitalize font-bold text-[0.75rem]">
+                                UPI withdrawal
+                            </div>
+                            <div className="h-full w-full flex justify-center items-center flex-[1]">
+                                <LiaAngleRightSolid />
+                            </div>
+                        </div>
+
                         {/* <div
                             onClick={() => router.push("/profile/editpassword")}
                             style={{

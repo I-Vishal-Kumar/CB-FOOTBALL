@@ -47,6 +47,15 @@ const UserSchema = new Schema(
                 AppName: "",
             },
         },
+        UpiBankAdded: { type: Boolean, default: false },
+        UpiBank: {
+            type: Object,
+            default: {
+                UpiId: "",
+                AccountHolder: "",
+                WithdrawCode: "",
+            },
+        },
         FirstDepositDate:       { type: Date, default: null },
         WeeklySalaryCycleStart: { type: Date, default: null },
         WeeklySalaryPaidTiers:  { type: [Number], default: [] },

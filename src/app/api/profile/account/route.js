@@ -28,7 +28,23 @@ export async function POST(request) {
             });
 
         let body = await request.json();
-        if (body?.isLocalBank) {
+        if (body?.isUpiBank) {
+            let { UpiId, AccountHolder, WithdrawCode } = body;
+            if (!UpiId || !AccountHolder || !WithdrawCode)
+                throw new CustomError(705, "Missing Fields", {});
+
+            let isUpiBankAdded = await USER.findOneAndUpdate(
+                { UserName, UpiBankAdded: false },
+                {
+                    UpiBankAdded: true,
+                    UpiBank: { UpiId, AccountHolder, WithdrawCode },
+                }
+            );
+            if (!isUpiBankAdded)
+                throw new CustomError(705, "UPI already added or error field", {});
+
+            return NextResponse.json({ status: 200, message: "UPI added successfully" });
+        } else if (body?.isLocalBank) {
             let { AccHolderName, BankName, AccNumber, Ifsc, BranchName, WithdrawCode } = body;
             if (!AccHolderName || !BankName || !AccNumber || !Ifsc || !BankName || !WithdrawCode)
                 throw new CustomError(705, "Missing Fields", {});

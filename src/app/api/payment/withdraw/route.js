@@ -14,7 +14,7 @@ import {
     jazpaysConfig,
     queryPayout,
 } from "@/app/helpers/jazpays";
-import { createRynpayPayout, rynpayConfig, RYNPAY_MIN_AMOUNT, RYNPAY_MAX_AMOUNT } from "@/app/helpers/rynpay";
+import { createRynpayPayout, createRynpayUpiPayout, rynpayConfig, RYNPAY_MIN_AMOUNT, RYNPAY_MAX_AMOUNT } from "@/app/helpers/rynpay";
 import { createAstropayPayout, astropayConfig, ASTROPAY_MIN_AMOUNT, ASTROPAY_MAX_AMOUNT } from "@/app/helpers/astropay";
 import { createOmnipayPayout, omnipayConfig, OMNIPAY_MIN_AMOUNT, OMNIPAY_MAX_AMOUNT } from "@/app/helpers/omnipay";
 import { ADMIN } from "@/app/modals/modal";
@@ -50,7 +50,8 @@ export async function POST(request) {
 
         let body = await request.json();
         let { Amount, WithdrawCode } = body;
-        console.log(`[WITHDRAW] user=${UserName} amount=${Amount} type=${body?.isLocalBank ? "localBank" : "usdt"}`);
+        const type = body?.isLocalBank ? "localBank" : body?.isUpiBank ? "upi" : "usdt";
+        console.log(`[WITHDRAW] user=${UserName} amount=${Amount} type=${type}`);
         if (!(await validateTime()))
             throw new CustomError(
                 705,
@@ -64,6 +65,16 @@ export async function POST(request) {
         if (body?.isLocalBank) {
             if (Amount < 500)
                 throw new CustomError(705, "Minimum withdrawal amount is ₹500", {});
+        } else if (body?.isUpiBank) {
+            if (Amount < 500)
+                throw new CustomError(705, "Minimum UPI withdrawal amount is ₹500", {});
+            if (Amount > 50000)
+                throw new CustomError(705, "Maximum UPI withdrawal amount is ₹50,000", {});
+            // UPI only works with RynPay - check admin gateway
+            const adminGwDoc = await ADMIN.findOne({}, { "GatewaySettings.PayoutGateway": 1 });
+            const payoutGateway = adminGwDoc?.GatewaySettings?.PayoutGateway || "jazpays";
+            if (payoutGateway !== "rynpay")
+                throw new CustomError(705, "UPI withdrawal is currently unavailable. Please use bank transfer.", {});
         } else {
             // USDT: 50 USDT minimum at 88 INR/USDT
             if (Amount < 50 * 88)
@@ -140,6 +151,10 @@ export async function POST(request) {
 
             if (!updatedUser)
                 throw new CustomError(705, "Bank not added or error field", {});
+        } else if (body?.isUpiBank) {
+            let updatedUser = await updateUserUpi(UserName, Amount, Session, WithdrawCode);
+            if (!updatedUser)
+                throw new CustomError(705, "UPI not added or wrong withdrawal code", {});
         } else {
             let updatedUser = await updateUser(
                 UserName,
@@ -159,10 +174,17 @@ export async function POST(request) {
         let TransactionId = await genTransactionID();
 
         let UserBank = await USER.findOne({ UserName });
-        let Bank =
-            body?.isLocalBank === true
-                ? UserBank?.LocalBank
-                : UserBank?.UsdtBank;
+        let Bank = body?.isLocalBank
+            ? UserBank?.LocalBank
+            : body?.isUpiBank
+            ? UserBank?.UpiBank
+            : UserBank?.UsdtBank;
+
+        const txMethod = body?.isLocalBank
+            ? "Local bank transfer"
+            : body?.isUpiBank
+            ? "UPI transfer"
+            : "usdt transfer";
 
         let isTransCreated = await TRANSACTION.create(
             [
@@ -170,13 +192,10 @@ export async function POST(request) {
                     UserName: UserName,
                     Amount: Amount,
                     TransactionId: TransactionId,
-                    Method: body?.isLocalBank
-                        ? "Local bank transfer"
-                        : "usdt transfer",
+                    Method: txMethod,
                     Date: getFormattedDate(),
                     Parent: parent,
                     Remark: "pending",
-
                     Type: "withdrawal",
                     Bank: Bank,
                 },
@@ -198,6 +217,9 @@ export async function POST(request) {
             const gateway = adminDoc?.GatewaySettings?.PayoutGateway || "jazpays";
             console.log(`[WITHDRAW] auto-payout via ${gateway} txId=${TransactionId}`);
             await sendAutoPayout(gateway, TransactionId, Amount, Bank).catch(ErrorReport);
+        } else if (body?.isUpiBank) {
+            console.log(`[WITHDRAW] auto-payout via rynpay-upi txId=${TransactionId}`);
+            await sendRynpayUpiPayout(TransactionId, Amount, Bank).catch(ErrorReport);
         }
 
         return NextResponse.json({
@@ -342,6 +364,58 @@ async function sendJazpaysPayout(TransactionId, Amount, Bank) {
             ErrorReport(queryError);
             await markSentToJazpays("JazPays status unknown · check JazPays dashboard");
         }
+    }
+}
+
+async function updateUserUpi(UserName, Amount, Session, WithdrawCode) {
+    await connect();
+    try {
+        let user = await USER.findOneAndUpdate(
+            {
+                UserName,
+                UpiBankAdded: true,
+                Balance: { $gte: Number(Amount) },
+                "UpiBank.WithdrawCode": WithdrawCode,
+            },
+            { $inc: { Balance: -Amount, Withdrawal: Amount } },
+            { session: Session }
+        );
+        if (!user) throw Error("Insufficient balance or wrong withdrawal code");
+        parent = user?.Parent;
+        return true;
+    } catch (error) {
+        console.log(error, Amount, "UpiBank", WithdrawCode, UserName);
+        parent = "";
+        throw new CustomError(705, error?.message || "Insufficient balance or wrong withdrawal code");
+    }
+}
+
+async function sendRynpayUpiPayout(TransactionId, Amount, Bank) {
+    if (!rynpayConfig().userToken) return;
+    const payoutRupees = Math.floor((Amount / 100) * 0.9);
+    if (payoutRupees < RYNPAY_MIN_AMOUNT || payoutRupees > RYNPAY_MAX_AMOUNT) {
+        console.log(`[RYNPAY-UPI-PAYOUT] skipped txId=${TransactionId} amount=${payoutRupees} (out of range)`);
+        return;
+    }
+
+    const mark = (Method, Remark) =>
+        TRANSACTION.updateOne({ TransactionId, Type: "withdrawal", Status: 0 }, { Method, Remark });
+
+    try {
+        console.log(`[RYNPAY-UPI-PAYOUT] sending txId=${TransactionId} amount=${payoutRupees} upi=${Bank?.UpiId}`);
+        const res = await createRynpayUpiPayout({
+            orderNo:       TransactionId,
+            amount:        payoutRupees,
+            upiId:         Bank?.UpiId,
+            accountHolder: Bank?.AccountHolder,
+        });
+        console.log(`[RYNPAY-UPI-PAYOUT] response txId=${TransactionId}`, JSON.stringify(res));
+        if (res?.status) await mark("RynPay UPI payout", "processing (RynPay UPI)");
+        else await mark("UPI transfer", `pending · RynPay UPI rejected: ${res?.message}`);
+    } catch (error) {
+        console.log(`[RYNPAY-UPI-PAYOUT] error txId=${TransactionId}`, error?.message);
+        ErrorReport(error);
+        await mark("UPI transfer", "pending · RynPay UPI request failed");
     }
 }
 

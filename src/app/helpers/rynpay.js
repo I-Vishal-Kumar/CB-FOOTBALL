@@ -68,6 +68,31 @@ export async function createRynpayPayout({ orderNo, amount, accountName, account
     return res.json();
 }
 
+export async function createRynpayUpiPayout({ orderNo, amount, upiId, accountHolder }) {
+    const { userToken, appUrl } = rynpayConfig();
+    if (!userToken) throw new Error("RynPay user token not configured");
+
+    const body = {
+        user_token:      userToken,
+        payout_order_id: orderNo,
+        amount:          Number(amount),
+        withdraw_type:   "upi",
+        redirect_url:    `${appUrl}/api/payment/rynpay/payout/notify`,
+        upi_id:          upiId || "",
+        account_holder:  accountHolder || "",
+        remark1:         "withdrawal",
+    };
+
+    const res = await fetch(`${BASE_URL}/api/create_payout`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify(body),
+        cache:   "no-store",
+        signal:  AbortSignal.timeout(20000),
+    });
+    return res.json();
+}
+
 export async function readRynpayCallback(request) {
     const contentType = request.headers.get("content-type") || "";
     const raw = await request.text();
