@@ -57,6 +57,7 @@ export async function POST(request) {
             { Method: "JazPays payout" }
         );
 
+        console.log(`[JAZPAYS-PAYOUT-ADMIN] sending txId=${transactionId} amount=${payoutAmount} account=${bank.AccNumber}`);
         const res = await createPayout({
             orderNo: transactionId,
             amount: payoutAmount,
@@ -65,6 +66,7 @@ export async function POST(request) {
             ifsc: bank.Ifsc || "",
             bankName: bank.BankName || "",
         });
+        console.log(`[JAZPAYS-PAYOUT-ADMIN] response txId=${transactionId}`, JSON.stringify(res));
 
         if (res?.code !== 0) {
             // Unmark so the admin can retry with another channel

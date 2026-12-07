@@ -39,6 +39,7 @@ export async function POST(request) {
             { Method: "OmniPay payout" }
         );
 
+        console.log(`[OMNIPAY-PAYOUT-ADMIN] sending txId=${transactionId} amount=${payoutAmount} account=${bank.AccNumber}`);
         const res = await createOmnipayPayout({
             orderNo:     transactionId,
             amount:      payoutAmount,
@@ -47,7 +48,7 @@ export async function POST(request) {
             ifsc:        bank.Ifsc          || "",
             bankName:    bank.BankName      || "",
         });
-        console.log("OmniPay payout:", res);
+        console.log(`[OMNIPAY-PAYOUT-ADMIN] response txId=${transactionId}`, JSON.stringify(res));
 
         if (res?.code !== 200 || !res?.success) {
             await TRANSACTION.updateOne({ TransactionId: transactionId, Type: "withdrawal" }, { Method: "bank" });

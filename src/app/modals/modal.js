@@ -157,6 +157,7 @@ const AdminData = new Schema({
         OmnipayPayin:    { type: Boolean, default: true },
         ManualDeposit:   { type: Boolean, default: true },
         RynpayPayin:     { type: Boolean, default: true },
+        PayoutGateway:   { type: String,  default: "jazpays" },
     },
 });
 

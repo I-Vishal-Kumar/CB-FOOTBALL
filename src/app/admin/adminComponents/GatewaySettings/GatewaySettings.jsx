@@ -35,8 +35,17 @@ const Toggle = ({ label, name, defaultChecked }) => {
     );
 };
 
+const PAYOUT_GATEWAYS = [
+    { value: "jazpays",  label: "JazPays" },
+    { value: "rynpay",   label: "RynPay" },
+    { value: "astropay", label: "AstroPay" },
+    { value: "omnipay",  label: "OmniPay" },
+    { value: "manual",   label: "Manual (no auto-payout)" },
+];
+
 const GatewaySettings = ({ settings = {} }) => {
     const [state, formAction] = useFormState(updateGatewaySettings, initialState);
+    const [payoutGateway, setPayoutGateway] = useState(settings?.PayoutGateway || "jazpays");
 
     return (
         <form action={formAction} className="px-3 py-2">
@@ -65,6 +74,38 @@ const GatewaySettings = ({ settings = {} }) => {
                 name="ManualDeposit"
                 defaultChecked={settings?.ManualDeposit !== false}
             />
+
+            {/* ── Auto-payout gateway selector ── */}
+            <div className="border-t pt-3 mt-1">
+                <p className="text-xs font-bold text-gray-500 uppercase mb-2">Auto Withdrawal Gateway</p>
+                <input type="hidden" name="PayoutGateway" value={payoutGateway} />
+                <div className="grid grid-cols-1 gap-1">
+                    {PAYOUT_GATEWAYS.map((gw) => (
+                        <label
+                            key={gw.value}
+                            className={`flex items-center gap-2 px-3 py-2 rounded-md border cursor-pointer text-sm font-medium transition-colors ${
+                                payoutGateway === gw.value
+                                    ? "border-blue-500 bg-blue-50 text-blue-700"
+                                    : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="_payoutGatewayRadio"
+                                value={gw.value}
+                                checked={payoutGateway === gw.value}
+                                onChange={() => setPayoutGateway(gw.value)}
+                                className="accent-blue-600"
+                            />
+                            {gw.label}
+                            {payoutGateway === gw.value && (
+                                <span className="ml-auto text-xs font-bold text-green-600">ACTIVE</span>
+                            )}
+                        </label>
+                    ))}
+                </div>
+            </div>
+
             <button
                 type="submit"
                 className="mt-3 w-full py-1.5 rounded-md bg-blue-600 text-white text-sm font-semibold"

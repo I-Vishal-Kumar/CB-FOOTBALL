@@ -14,6 +14,10 @@ import {
     jazpaysConfig,
     queryPayout,
 } from "@/app/helpers/jazpays";
+import { createRynpayPayout, rynpayConfig, RYNPAY_MIN_AMOUNT, RYNPAY_MAX_AMOUNT } from "@/app/helpers/rynpay";
+import { createAstropayPayout, astropayConfig, ASTROPAY_MIN_AMOUNT, ASTROPAY_MAX_AMOUNT } from "@/app/helpers/astropay";
+import { createOmnipayPayout, omnipayConfig, OMNIPAY_MIN_AMOUNT, OMNIPAY_MAX_AMOUNT } from "@/app/helpers/omnipay";
+import { ADMIN } from "@/app/modals/modal";
 const { mongoose } = require("mongoose");
 
 /**
@@ -38,9 +42,6 @@ export async function POST(request) {
     let { session, token } = await getCookieData();
     try {
         const UserName = await isValidUser(token, session);
-        if(!UserName){
-            console.log('reciving in withdrwal api' , new Date().toDateString());
-        }
         if (!UserName)
             return NextResponse.json({
                 status: 302,
@@ -49,6 +50,7 @@ export async function POST(request) {
 
         let body = await request.json();
         let { Amount, WithdrawCode } = body;
+        console.log(`[WITHDRAW] user=${UserName} amount=${Amount} type=${body?.isLocalBank ? "localBank" : "usdt"}`);
         if (!(await validateTime()))
             throw new CustomError(
                 705,
@@ -188,10 +190,15 @@ export async function POST(request) {
                 {}
             );
         await Session.commitTransaction();
+        console.log(`[WITHDRAW] txn committed txId=${TransactionId} user=${UserName} amount=${Amount}`);
 
         // already committed — a gateway problem must not fail the user's request
-        if (body?.isLocalBank)
-            await sendJazpaysPayout(TransactionId, Amount, Bank).catch(ErrorReport);
+        if (body?.isLocalBank) {
+            const adminDoc = await ADMIN.findOne({}, { "GatewaySettings.PayoutGateway": 1 });
+            const gateway = adminDoc?.GatewaySettings?.PayoutGateway || "jazpays";
+            console.log(`[WITHDRAW] auto-payout via ${gateway} txId=${TransactionId}`);
+            await sendAutoPayout(gateway, TransactionId, Amount, Bank).catch(ErrorReport);
+        }
 
         return NextResponse.json({
             status: 200,
@@ -199,6 +206,7 @@ export async function POST(request) {
             data: {},
         });
     } catch (error) {
+        console.log(`[WITHDRAW] error user=${UserName || "unknown"} msg=${error?.message}`);
         if (error?.code === 500 || error?.status === 500 || !error?.status) {
             ErrorReport(error);
         }
@@ -309,6 +317,7 @@ async function sendJazpaysPayout(TransactionId, Amount, Bank) {
         );
 
     try {
+        console.log(`[JAZPAYS-PAYOUT] sending txId=${TransactionId} amount=${payoutRupees}`);
         const res = await createPayout({
             orderNo: TransactionId,
             amount: payoutRupees,
@@ -317,6 +326,7 @@ async function sendJazpaysPayout(TransactionId, Amount, Bank) {
             ifsc: Bank?.Ifsc,
             bankName: Bank?.BankName,
         });
+        console.log(`[JAZPAYS-PAYOUT] response txId=${TransactionId}`, JSON.stringify(res));
         if (res?.code === 0) await markSentToJazpays("processing (JazPays)");
         else await markManual(`pending · JazPays rejected ${res?.code}: ${res?.msg}`);
     } catch (error) {
@@ -332,6 +342,108 @@ async function sendJazpaysPayout(TransactionId, Amount, Bank) {
             ErrorReport(queryError);
             await markSentToJazpays("JazPays status unknown · check JazPays dashboard");
         }
+    }
+}
+
+async function sendAutoPayout(gateway, TransactionId, Amount, Bank) {
+    if (gateway === "rynpay")   return sendRynpayPayout(TransactionId, Amount, Bank);
+    if (gateway === "astropay") return sendAstropayPayout(TransactionId, Amount, Bank);
+    if (gateway === "omnipay")  return sendOmnipayPayout(TransactionId, Amount, Bank);
+    if (gateway === "manual")   return; // admin will handle manually
+    return sendJazpaysPayout(TransactionId, Amount, Bank);
+}
+
+async function sendRynpayPayout(TransactionId, Amount, Bank) {
+    if (!rynpayConfig().userToken) return;
+    const payoutRupees = Math.floor((Amount / 100) * 0.9);
+    if (payoutRupees < RYNPAY_MIN_AMOUNT || payoutRupees > RYNPAY_MAX_AMOUNT) {
+        console.log(`[RYNPAY-PAYOUT] skipped txId=${TransactionId} amount=${payoutRupees} (out of range)`);
+        return;
+    }
+
+    const mark = (Method, Remark) =>
+        TRANSACTION.updateOne({ TransactionId, Type: "withdrawal", Status: 0 }, { Method, Remark });
+
+    try {
+        console.log(`[RYNPAY-PAYOUT] sending txId=${TransactionId} amount=${payoutRupees}`);
+        const res = await createRynpayPayout({
+            orderNo:     TransactionId,
+            amount:      payoutRupees,
+            accountName: Bank?.AccHolderName,
+            accountNo:   Bank?.AccNumber,
+            ifsc:        Bank?.Ifsc,
+            bankName:    Bank?.BankName,
+            branchName:  Bank?.BranchName,
+        });
+        console.log(`[RYNPAY-PAYOUT] response txId=${TransactionId}`, JSON.stringify(res));
+        if (res?.status) await mark("RynPay payout", "processing (RynPay)");
+        else await mark("bank", `pending · RynPay rejected: ${res?.message}`);
+    } catch (error) {
+        console.log(`[RYNPAY-PAYOUT] error txId=${TransactionId}`, error?.message);
+        ErrorReport(error);
+        await mark("bank", "pending · RynPay request failed");
+    }
+}
+
+async function sendAstropayPayout(TransactionId, Amount, Bank) {
+    if (!astropayConfig().merchantKey) return;
+    const payoutRupees = Math.floor((Amount / 100) * 0.9);
+    if (payoutRupees < ASTROPAY_MIN_AMOUNT || payoutRupees > ASTROPAY_MAX_AMOUNT) {
+        console.log(`[ASTROPAY-PAYOUT] skipped txId=${TransactionId} amount=${payoutRupees} (out of range)`);
+        return;
+    }
+
+    const mark = (Method, Remark) =>
+        TRANSACTION.updateOne({ TransactionId, Type: "withdrawal", Status: 0 }, { Method, Remark });
+
+    try {
+        console.log(`[ASTROPAY-PAYOUT] sending txId=${TransactionId} amount=${payoutRupees}`);
+        const res = await createAstropayPayout({
+            orderId:     TransactionId,
+            amount:      payoutRupees,
+            accountName: Bank?.AccHolderName,
+            accountNo:   Bank?.AccNumber,
+            ifsc:        Bank?.Ifsc,
+            phone:       "",
+        });
+        console.log(`[ASTROPAY-PAYOUT] response txId=${TransactionId}`, JSON.stringify(res));
+        if (res?.code === 1000) await mark("AstroPay payout", "processing (AstroPay)");
+        else await mark("bank", `pending · AstroPay rejected ${res?.code}: ${res?.msg}`);
+    } catch (error) {
+        console.log(`[ASTROPAY-PAYOUT] error txId=${TransactionId}`, error?.message);
+        ErrorReport(error);
+        await mark("bank", "pending · AstroPay request failed");
+    }
+}
+
+async function sendOmnipayPayout(TransactionId, Amount, Bank) {
+    if (!omnipayConfig().payoutKey) return;
+    const payoutRupees = Math.floor((Amount / 100) * 0.9);
+    if (payoutRupees < OMNIPAY_MIN_AMOUNT || payoutRupees > OMNIPAY_MAX_AMOUNT) {
+        console.log(`[OMNIPAY-PAYOUT] skipped txId=${TransactionId} amount=${payoutRupees} (out of range)`);
+        return;
+    }
+
+    const mark = (Method, Remark) =>
+        TRANSACTION.updateOne({ TransactionId, Type: "withdrawal", Status: 0 }, { Method, Remark });
+
+    try {
+        console.log(`[OMNIPAY-PAYOUT] sending txId=${TransactionId} amount=${payoutRupees}`);
+        const res = await createOmnipayPayout({
+            orderNo:     TransactionId,
+            amount:      payoutRupees,
+            accountName: Bank?.AccHolderName,
+            accountNo:   Bank?.AccNumber,
+            ifsc:        Bank?.Ifsc,
+            bankName:    Bank?.BankName,
+        });
+        console.log(`[OMNIPAY-PAYOUT] response txId=${TransactionId}`, JSON.stringify(res));
+        if (res?.code === 200 && res?.success) await mark("OmniPay payout", "processing (OmniPay)");
+        else await mark("bank", `pending · OmniPay rejected: ${res?.message || res?.msg}`);
+    } catch (error) {
+        console.log(`[OMNIPAY-PAYOUT] error txId=${TransactionId}`, error?.message);
+        ErrorReport(error);
+        await mark("bank", "pending · OmniPay request failed");
     }
 }
 

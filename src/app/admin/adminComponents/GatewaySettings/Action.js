@@ -16,6 +16,7 @@ export async function updateGatewaySettings(prevState, formData) {
         const astropayPayin = formData.get("AstropayPayin") === "true";
         const omnipayPayin  = formData.get("OmnipayPayin")  === "true";
         const manualDeposit = formData.get("ManualDeposit") === "true";
+        const payoutGateway = formData.get("PayoutGateway") || "jazpays";
 
         await ADMIN.findByIdAndUpdate(doc._id, {
             GatewaySettings: {
@@ -25,6 +26,7 @@ export async function updateGatewaySettings(prevState, formData) {
                 AstropayPayin: astropayPayin,
                 OmnipayPayin:  omnipayPayin,
                 ManualDeposit: manualDeposit,
+                PayoutGateway: payoutGateway,
             },
         });
 

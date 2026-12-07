@@ -48,6 +48,7 @@ export async function POST(request) {
             { Method: "AstroPay payout" }
         );
 
+        console.log(`[ASTROPAY-PAYOUT-ADMIN] sending txId=${transactionId} amount=${payoutAmount} account=${bank.AccNumber}`);
         const res = await createAstropayPayout({
             orderId:     transactionId,
             amount:      payoutAmount,
@@ -57,6 +58,7 @@ export async function POST(request) {
             phone:       "",
         });
 
+        console.log(`[ASTROPAY-PAYOUT-ADMIN] response txId=${transactionId}`, JSON.stringify(res));
         if (res?.code !== 1000) {
             await TRANSACTION.updateOne(
                 { TransactionId: transactionId, Type: "withdrawal" },

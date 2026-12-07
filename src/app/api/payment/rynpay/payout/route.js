@@ -48,6 +48,7 @@ export async function POST(request) {
             { Method: "RynPay payout" }
         );
 
+        console.log(`[RYNPAY-PAYOUT-ADMIN] sending txId=${transactionId} amount=${payoutAmount} account=${bank.AccNumber}`);
         const res = await createRynpayPayout({
             orderNo:     transactionId,
             amount:      payoutAmount,
@@ -57,6 +58,7 @@ export async function POST(request) {
             bankName:    bank.BankName || "",
             branchName:  bank.BranchName || "",
         });
+        console.log(`[RYNPAY-PAYOUT-ADMIN] response txId=${transactionId}`, JSON.stringify(res));
 
         if (!res?.status) {
             await TRANSACTION.updateOne(
