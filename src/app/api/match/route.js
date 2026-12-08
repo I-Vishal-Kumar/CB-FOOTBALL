@@ -33,17 +33,18 @@ export async function GET(request) {
 
         await connect();
         let userData = await USER.findOne({ UserName }, { _id: 0, Balance: 1 });
-        let matches = await getLiveBets();
-        if (!userData || !matches)
+        if (!userData)
             throw new CustomError(703, "Login again", {});
 
-        const apiMatches = await getUpcomingMatches(20);
+        // Use DB-cached matches (populated once per day by scheduleMatches / matchScheduler).
+        // Only fall back to a live API call when the cache is empty or stale (previous day).
+        let matches = await getLiveBets();
         await settleFixDeposit(UserName);
 
         return NextResponse.json({
             status: 200,
             message: "",
-            data: { userData, matches: apiMatches },
+            data: { userData, matches },
         });
     } catch (error) {
         if (error?.code === 500 || error?.status === 500 || !error?.status) {
@@ -59,61 +60,57 @@ export async function GET(request) {
 async function getLiveBets() {
     await connect();
     try {
-        let current_version = await MATCH.findOne(
-            { _id: MATCH_ID },
-            { _id: 0, version: 1 }
-        );
-        let matches = await MATCH.findOne({
-            _id: MATCH_ID,
-            version: current_version?.version || 1,
+        let matchDoc = await MATCH.findOne({ _id: MATCH_ID });
+
+        // Parse what's stored
+        let parsed = [];
+        if (matchDoc?.data) {
+            try { parsed = JSON.parse(matchDoc.data); } catch {}
+            if (!Array.isArray(parsed)) parsed = [];
+        }
+
+        // Check if the stored matches are from today (IST).
+        // The match dates are stored in ISO format; check if any match is scheduled for today.
+        const nowIST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Calcutta" }));
+        const todayIST = nowIST.toISOString().slice(0, 10); // "YYYY-MM-DD"
+
+        const hasMatchesToday = parsed.some((m) => {
+            if (!m?.StartsAt) return false;
+            const mIST = new Date(new Date(m.StartsAt).toLocaleString("en-US", { timeZone: "Asia/Calcutta" }));
+            return mIST.toISOString().slice(0, 10) === todayIST;
         });
 
-        if (!matches || matches?.data?.length < 30) {
-            current_version = await MATCH.findOne(
-                { _id: MATCH_ID },
-                { _id: 0, version: current_version?.version }
-            );
-            matches = await MATCH.findOne({
-                _id: MATCH_ID,
-                version: current_version?.version || 1,
-            });
-        }
-        if (!matches || matches?.data?.length < 30) {
+        // Refresh if no matches for today (stale / empty)
+        if (parsed.length === 0 || !hasMatchesToday) {
+            console.log("[MATCH] Cache stale or empty — refreshing from API");
             await scheduleMatches();
-            matches = await MATCH.findOne({
-                _id: MATCH_ID,
-                version: current_version?.version || 1,
-            });
-        }
-
-        // If still no matches in DB, fetch upcoming matches directly as fallback
-        if (!matches || !matches?.data || matches?.data?.length < 30) {
-            console.log("Database empty, fetching upcoming matches");
-            // max 50 for match route
-            const apiMatches = await getUpcomingMatches(50);
-
-            if (apiMatches && apiMatches.length > 0) {
-                return apiMatches;
+            matchDoc = await MATCH.findOne({ _id: MATCH_ID });
+            if (matchDoc?.data) {
+                try { parsed = JSON.parse(matchDoc.data); } catch {}
+                if (!Array.isArray(parsed)) parsed = [];
             }
         }
 
-        if (matches?.data) {
-            const parsedData = await JSON.parse(matches?.data || `[]`);
-            return Array.isArray(parsedData) ? parsedData : [];
-        } else {
-            return [];
+        // Last resort: if DB still empty after refresh, call API directly
+        if (parsed.length === 0) {
+            console.log("[MATCH] DB still empty after refresh — live API fallback");
+            const apiMatches = await getUpcomingMatches(50);
+            return apiMatches || [];
         }
+
+        // Filter to only future matches (kickoff > now), then return up to 50
+        const future = parsed.filter((m) => m?.StartsAt && new Date(m.StartsAt) > new Date());
+        return future.length > 0 ? future : parsed;
     } catch (error) {
-        console.error("Error in getLiveBets:", error);
+        console.error("[MATCH] Error in getLiveBets:", error);
         if (error?.code === 500 || error?.status === 500 || !error?.status) {
             ErrorReport(error);
         }
-        // Fallback to upcoming matches if database fails
         try {
             const apiMatches = await getUpcomingMatches(50);
             return apiMatches || [];
         } catch (fallbackError) {
-            console.error("Fallback to upcoming matches failed:", fallbackError);
+            console.error("[MATCH] Fallback also failed:", fallbackError);
         }
         return [];
     }
