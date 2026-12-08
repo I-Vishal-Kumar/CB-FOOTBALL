@@ -54,6 +54,18 @@ async function getAllMatches() {
                 return filterStarted(parsed.allMatches);
             }
         }
+        // One-time migration: old code stored allMatches inside the `data` field.
+        // If allData is empty but data has allMatches for today, seed allData from it.
+        if ((!cached?.allData) && cached?.data) {
+            const old = JSON.parse(cached.data);
+            if (old?.allDayKey === currentDayKey && Array.isArray(old?.allMatches) && old.allMatches.length > 0) {
+                await MATCH.findOneAndUpdate(
+                    { _id: MATCH_ID },
+                    { $set: { allData: JSON.stringify({ allDayKey: currentDayKey, allMatches: old.allMatches }) } }
+                );
+                return filterStarted(old.allMatches);
+            }
+        }
     } catch (_) {}
 
     // Cache miss — single fetch, all concurrent requests share the promise
