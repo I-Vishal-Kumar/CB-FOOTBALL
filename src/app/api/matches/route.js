@@ -41,13 +41,15 @@ export async function GET() {
 async function getAllMatches() {
     // Daily cache key — sportapi.ai has a 2000 req/day limit, so we only refresh once per day.
     // filterStarted() at response time handles showing only future matches without re-fetching.
+    // NOTE: uses the `allData` field on the MATCH doc — separate from `data` which scheduleMatches
+    // writes as a plain array, so the two caches never overwrite each other.
     const currentDayKey = Math.floor(Date.now() / 86400000);
 
-    // Fast path — check cache without lock
+    // Fast path — check DB cache
     try {
         const cached = await MATCH.findOne({ _id: MATCH_ID });
-        if (cached?.data) {
-            const parsed = JSON.parse(cached.data);
+        if (cached?.allData) {
+            const parsed = JSON.parse(cached.allData);
             if (parsed?.allDayKey === currentDayKey && Array.isArray(parsed?.allMatches) && parsed.allMatches.length > 0) {
                 return filterStarted(parsed.allMatches);
             }
@@ -60,12 +62,9 @@ async function getAllMatches() {
         _allFetchPromise = (async () => {
             try {
                 const freshMatches = await getUpcomingMatches(ALL_MATCHES_LIMIT);
-                const existing = await MATCH.findOne({ _id: MATCH_ID });
-                let base = {};
-                try { base = existing?.data ? JSON.parse(existing.data) : {}; } catch (_) {}
                 await MATCH.findOneAndUpdate(
                     { _id: MATCH_ID },
-                    { $set: { data: JSON.stringify({ ...base, allDayKey: currentDayKey, allMatches: freshMatches }) } },
+                    { $set: { allData: JSON.stringify({ allDayKey: currentDayKey, allMatches: freshMatches }) } },
                     { upsert: true, new: true }
                 );
                 return filterStarted(freshMatches);

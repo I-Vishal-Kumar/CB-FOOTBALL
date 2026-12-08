@@ -133,6 +133,7 @@ const RewardsSchema = new Schema(
 
 const MatchSchema = new Schema({
     data: { type: String, default: "0" },
+    allData: { type: String, default: "" },
     version: { type: Number, default: 0 },
 });
 MatchSchema.pre("findOneAndUpdate", function (next) {
