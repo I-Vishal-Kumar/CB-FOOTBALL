@@ -401,9 +401,34 @@ function mapSportAPIResponse(fixtures, limit) {
  */
 export async function getUpcomingMatches(limit = 20) {
     const apiMatches = await fetchUpcomingMatchesFromSportAPI(limit);
-    if (apiMatches.length > 0) return apiMatches;
-    console.log("sportapi.ai returned no matches, using hardcoded matches");
-    return getHardcodedMatches(limit);
+    if (apiMatches.length === 0) {
+        console.log("sportapi.ai returned no matches, using hardcoded matches");
+        return getHardcodedMatches(limit);
+    }
+
+    // Real API matches typically start in the afternoon/evening (IST).
+    // Fill morning/early-afternoon gaps with hardcoded matches so users
+    // always see matches throughout the day.
+    const now = Date.now();
+    const futureApi = apiMatches.filter(m => m?.StartsAt && new Date(m.StartsAt).getTime() > now);
+    if (futureApi.length === 0) return getHardcodedMatches(limit);
+
+    const earliestApiMs = Math.min(...futureApi.map(m => new Date(m.StartsAt).getTime()));
+    const hoursUntilFirst = (earliestApiMs - now) / 3600000;
+
+    if (hoursUntilFirst > 2) {
+        const filler = getHardcodedMatches(limit);
+        const fillerBeforeApi = filler.filter(m =>
+            m?.StartsAt && new Date(m.StartsAt).getTime() < earliestApiMs - 1800000
+        );
+        if (fillerBeforeApi.length > 0) {
+            const combined = [...fillerBeforeApi, ...apiMatches];
+            combined.sort((a, b) => new Date(a.StartsAt) - new Date(b.StartsAt));
+            return combined.slice(0, limit);
+        }
+    }
+
+    return apiMatches;
 }
 
 /**
@@ -497,17 +522,17 @@ export function getHardcodedMatches(limit = 20) {
     const matches = [];
     const numberOfMatches = 50;
     
-    // Prioritize matches in the 5 PM to 11 PM range (17:00 to 23:00)
-    const priorityStartHour = 17; // 5 PM
-    const priorityEndHour = 23; // 11 PM
-    const priorityHours = priorityEndHour - priorityStartHour + 1; // 7 hours (17-23)
-    const priorityMatches = 35; // Allocate 35 matches to 5 PM - 11 PM range
-    
-    // Remaining matches for earlier hours (6 AM to 4 PM)
-    const earlyStartHour = 6;
-    const earlyEndHour = 16; // 4 PM
-    const earlyMatches = numberOfMatches - priorityMatches; // 15 matches for 6 AM - 4 PM
-    const earlyHours = earlyEndHour - earlyStartHour + 1; // 11 hours (6-16)
+    // Prioritize matches in the 5 PM to 11 PM IST range (11:30-17:30 UTC)
+    const priorityStartHour = 12; // ~5:30 PM IST
+    const priorityEndHour = 17; // ~11:30 PM IST
+    const priorityHours = priorityEndHour - priorityStartHour + 1;
+    const priorityMatches = 35;
+
+    // Fill earlier hours (8:30 AM IST ≈ 3 UTC  to  4:30 PM IST ≈ 11 UTC)
+    const earlyStartHour = 3;
+    const earlyEndHour = 11;
+    const earlyMatches = numberOfMatches - priorityMatches;
+    const earlyHours = earlyEndHour - earlyStartHour + 1;
     
     let matchIndex = 0;
     
