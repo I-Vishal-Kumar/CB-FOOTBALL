@@ -131,17 +131,24 @@ export async function GET() {
         const activeCount = await getActiveDownlineCount(UserName);
 
         // Band salary: highest qualifying tier only (not accumulated)
-        const alreadyPaid = paidTiers.length > 0;
-        const bandTier    = [...TIERS].reverse().find((t) => activeCount >= t.members) || null;
+        const bandTier = [...TIERS].reverse().find((t) => activeCount >= t.members) || null;
+
+        // Claimable from previous completed cycle (after midnight end of day 7)
+        let totalClaimable = 0;
+        if (cycle.cycleNumber > 0) {
+            const prevCycleStart = new Date(BASE_DATE.getTime() + (cycle.cycleNumber - 1) * CYCLE_MS);
+            const prevPaid = getPaidTiersForCycle(user, { started: true, cycleStart: prevCycleStart });
+            if (prevPaid.length === 0 && bandTier) {
+                totalClaimable = bandTier.salary / 100;
+            }
+        }
 
         const tiers = TIERS.map((t) => ({
             members:  t.members,
             salary:   t.salary / 100,
-            isBand:   bandTier?.members === t.members,  // current band the user is in
+            isBand:   bandTier?.members === t.members,
             paid:     paidTiers.includes(t.members),
         }));
-
-        const totalClaimable = (!alreadyPaid && bandTier) ? bandTier.salary / 100 : 0;
 
         return NextResponse.json({
             status: 200,
@@ -184,8 +191,15 @@ export async function POST() {
         if (!cycle.started)
             return NextResponse.json({ status: 400, message: "Cycle has not started yet" });
 
+        // Claims open only after the full 7-day cycle completes (midnight end of day 7)
+        if (cycle.cycleNumber === 0)
+            return NextResponse.json({ status: 400, message: "First cycle has not completed yet" });
+
+        // Claim from the previous completed cycle
+        const prevCycleStart = new Date(BASE_DATE.getTime() + (cycle.cycleNumber - 1) * CYCLE_MS);
+
         const activeCount = await getActiveDownlineCount(UserName);
-        const paidTiers   = getPaidTiersForCycle(user, cycle);
+        const paidTiers   = getPaidTiersForCycle(user, { started: true, cycleStart: prevCycleStart });
 
         const claimable = TIERS.filter(
             (t) => activeCount >= t.members && !paidTiers.includes(t.members)
@@ -208,7 +222,7 @@ export async function POST() {
             {
                 $inc: { Balance: totalAmount, Profit: totalAmount },
                 $set: {
-                    WeeklySalaryCycleStart:  cycle.cycleStart,
+                    WeeklySalaryCycleStart:  prevCycleStart,
                     WeeklySalaryPaidTiers:   newPaidTiers,
                 },
             },

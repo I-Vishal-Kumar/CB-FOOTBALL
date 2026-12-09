@@ -85,15 +85,18 @@ export async function POST(request) {
         return NextResponse.json({ status: 200, message: "Cycle has not started yet", paid: 0 });
     }
 
-    // Only pay out on day 7 of the cycle (daysElapsed === 6).
-    // Days 1-6 are the counting window; the cron runs but does nothing.
-    if (cycle.daysElapsed < 6) {
+    // Settlement runs AFTER the full 7-day cycle completes (midnight IST end of day 7).
+    // The cron settles the PREVIOUS completed cycle, not the in-progress one.
+    if (cycle.cycleNumber === 0) {
         return NextResponse.json({
             status: 200,
-            message: `Counting window open — day ${cycle.daysElapsed + 1} of 7. Payout runs on day 7.`,
+            message: `First cycle in progress — day ${cycle.daysElapsed + 1} of 7. Payout after day 7 midnight.`,
             paid: 0,
         });
     }
+
+    // Previous cycle to settle
+    const prevCycleStart = new Date(BASE_DATE.getTime() + (cycle.cycleNumber - 1) * CYCLE_MS);
 
     const today = getFormattedDate();
     let totalUsersPaid = 0;
@@ -108,12 +111,12 @@ export async function POST(request) {
 
         const { childrenMap, activeSet } = buildTrees(allUsers);
 
-        // Find users who qualify for a band salary this cycle.
+        // Find users who qualify for a band salary for the previous cycle.
         // Band salary: pay only the HIGHEST qualifying tier (not accumulated sum).
-        // If user was already paid this cycle, skip them.
+        // If user was already paid for that cycle, skip them.
         const toProcess = [];
         for (const user of allUsers) {
-            const paidTiers   = getPaidTiers(user, cycle.cycleStart);
+            const paidTiers   = getPaidTiers(user, prevCycleStart);
             if (paidTiers.length > 0) continue; // already paid this cycle
 
             const activeCount = countActiveDescendants(user.InvitationCode, childrenMap, activeSet);
@@ -141,7 +144,7 @@ export async function POST(request) {
                 update: {
                     $inc: { Balance: totalAmount, Profit: totalAmount },
                     $set: {
-                        WeeklySalaryCycleStart: cycle.cycleStart,
+                        WeeklySalaryCycleStart: prevCycleStart,
                         WeeklySalaryPaidTiers:  newPaidTiers,
                     },
                 },
