@@ -60,7 +60,7 @@ function getPaidTiersForCycle(user, cycle) {
     return Math.abs(stored - current) < 2000 ? (user.WeeklySalaryPaidTiers || []) : [];
 }
 
-async function getActiveDownlineCount(userName) {
+async function getActiveDownlineCount(userName, since = BASE_DATE) {
     const result = await USER.aggregate([
         { $match: { UserName: userName } },
         {
@@ -83,7 +83,7 @@ async function getActiveDownlineCount(userName) {
                             cond: {
                                 $and: [
                                     { $eq:  ["$$m.FirstDeposit", false] },
-                                    { $gte: ["$$m.FirstDepositDate", BASE_DATE] },
+                                    { $gte: ["$$m.FirstDepositDate", since] },
                                 ],
                             },
                         },
@@ -128,18 +128,22 @@ export async function GET() {
             });
         }
 
-        const activeCount = await getActiveDownlineCount(UserName);
+        // Display count: only members recruited in the CURRENT cycle (resets each cycle)
+        const activeCount = await getActiveDownlineCount(UserName, cycle.cycleStart);
 
         // Band salary: highest qualifying tier only (not accumulated)
         const bandTier = [...TIERS].reverse().find((t) => activeCount >= t.members) || null;
 
         // Claimable from previous completed cycle (after midnight end of day 7)
+        // Uses the previous cycle's member count, not the current display count
         let totalClaimable = 0;
         if (cycle.cycleNumber > 0) {
             const prevCycleStart = new Date(BASE_DATE.getTime() + (cycle.cycleNumber - 1) * CYCLE_MS);
             const prevPaid = getPaidTiersForCycle(user, { started: true, cycleStart: prevCycleStart });
-            if (prevPaid.length === 0 && bandTier) {
-                totalClaimable = bandTier.salary / 100;
+            if (prevPaid.length === 0) {
+                const prevCount = await getActiveDownlineCount(UserName, prevCycleStart);
+                const prevBand = [...TIERS].reverse().find((t) => prevCount >= t.members) || null;
+                if (prevBand) totalClaimable = prevBand.salary / 100;
             }
         }
 
