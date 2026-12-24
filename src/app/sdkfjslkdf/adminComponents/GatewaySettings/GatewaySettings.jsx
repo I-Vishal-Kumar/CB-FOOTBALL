@@ -71,6 +71,11 @@ const GatewaySettings = ({ settings = {} }) => {
                 defaultChecked={settings?.OmnipayPayin !== false}
             />
             <Toggle
+                label="TopPay (Payment link 8)"
+                name="ToppayPayin"
+                defaultChecked={settings?.ToppayPayin !== false}
+            />
+            <Toggle
                 label="Manual Deposit (Payment link 2 & 3)"
                 name="ManualDeposit"
                 defaultChecked={settings?.ManualDeposit !== false}

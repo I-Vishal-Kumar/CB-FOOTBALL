@@ -15,6 +15,7 @@ export async function updateGatewaySettings(prevState, formData) {
         const rynpayPayin   = formData.get("RynpayPayin")   === "true";
         const astropayPayin = formData.get("AstropayPayin") === "true";
         const omnipayPayin  = formData.get("OmnipayPayin")  === "true";
+        const toppayPayin   = formData.get("ToppayPayin")   === "true";
         const manualDeposit  = formData.get("ManualDeposit")  === "true";
         const upiWithdrawal = formData.get("UpiWithdrawal") === "true";
         const payoutGateway = formData.get("PayoutGateway") || "jazpays";
@@ -27,6 +28,7 @@ export async function updateGatewaySettings(prevState, formData) {
                 RynpayPayin:   rynpayPayin,
                 AstropayPayin: astropayPayin,
                 OmnipayPayin:  omnipayPayin,
+                ToppayPayin:   toppayPayin,
                 ManualDeposit: manualDeposit,
                 UpiWithdrawal: upiWithdrawal,
                 PayoutGateway: payoutGateway,

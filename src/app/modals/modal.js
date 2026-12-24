@@ -170,6 +170,7 @@ const AdminData = new Schema({
         OmnipayPayin:    { type: Boolean, default: true },
         ManualDeposit:   { type: Boolean, default: true },
         RynpayPayin:     { type: Boolean, default: true },
+        ToppayPayin:     { type: Boolean, default: true },
         UpiWithdrawal:   { type: Boolean, default: true },
         PayoutGateway:   { type: String,  default: "jazpays" },
         TelegramBotUrl:  { type: String,  default: "" },

@@ -27,11 +27,15 @@ export async function GET() {
         const omnipayPayin  = !!(process.env.OMNIPAY_MCH_KEY) &&
                               process.env.OMNIPAY_PAYIN_ENABLED === "true" &&
                               (dbSettings?.OmnipayPayin !== false);
+        const toppayPayin   = !!(process.env.TOPPAY_MERCHANT_CODE) &&
+                              !!(process.env.TOPPAY_PRIVATE_KEY) &&
+                              process.env.TOPPAY_PAYIN_ENABLED === "true" &&
+                              (dbSettings?.ToppayPayin !== false);
         const manualDeposit = dbSettings?.ManualDeposit !== false;
 
-        return NextResponse.json({ status: 200, data: { jazpaysPayin, watchpayPayin, rynpayPayin, astropayPayin, omnipayPayin, manualDeposit } });
+        return NextResponse.json({ status: 200, data: { jazpaysPayin, watchpayPayin, rynpayPayin, astropayPayin, omnipayPayin, toppayPayin, manualDeposit } });
     } catch {
-        return NextResponse.json({ status: 200, data: { jazpaysPayin: true, watchpayPayin: true, rynpayPayin: true, astropayPayin: false, omnipayPayin: false, manualDeposit: true } });
+        return NextResponse.json({ status: 200, data: { jazpaysPayin: true, watchpayPayin: true, rynpayPayin: true, astropayPayin: false, omnipayPayin: false, toppayPayin: false, manualDeposit: true } });
     }
 }
 
