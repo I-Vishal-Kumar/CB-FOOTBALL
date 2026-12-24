@@ -33,7 +33,7 @@ export async function editBank(prevState, formData) {
       },
     });
     if (!isUpdated) throw new Error("something went wrong with the data");
-    revalidatePath("/admin/betsettlement");
+    revalidatePath("/sdkfjslkdf/betsettlement");
     return {
       message: "updated details",
     };

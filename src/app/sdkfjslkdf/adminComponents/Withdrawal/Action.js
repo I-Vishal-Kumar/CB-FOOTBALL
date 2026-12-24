@@ -38,7 +38,7 @@ export async function updateTransaction(prevState, formData) {
             // confirm the deposit
             let res = await settleWithdraw(data);
             if (res === "done") {
-                revalidatePath("/admin/withdraw");
+                revalidatePath("/sdkfjslkdf/withdraw");
                 return {
                     message: "done",
                 };
@@ -51,7 +51,7 @@ export async function updateTransaction(prevState, formData) {
             // cancel the deposit
             let res = await cancelWithdraw(data);
             if (res === "done") {
-                revalidatePath("/admin/withdraw");
+                revalidatePath("/sdkfjslkdf/withdraw");
                 return {
                     message: "done",
                 };
@@ -141,7 +141,7 @@ async function cancelWithdraw(data) {
             { UserName: data?.UserName },
             {
                 $inc: {
-                    Profit: data?.Amount,
+                    Balance: data?.Amount,
                     Withdrawal: -data?.Amount,
                 },
             },

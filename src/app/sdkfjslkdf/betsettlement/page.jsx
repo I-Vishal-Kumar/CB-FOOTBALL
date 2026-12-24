@@ -10,6 +10,7 @@ import UpiEdit from "../adminComponents/UpiDetails/UpiEdit";
 import BonusProvider from "../adminComponents/Bonus/BonusProvider";
 import GatewaySettings from "../adminComponents/GatewaySettings/GatewaySettings";
 
+
 const Page = async () => {
     let data = [];
     data = await getAllBets();
@@ -18,6 +19,7 @@ const Page = async () => {
 
     let adminData = [];
     adminData = (await getAdminDetails()) || [];
+
 
     return (
         <div className="bg-orange-100 pb-8 min-h-screen ">
@@ -173,11 +175,12 @@ async function getAllBets() {
                     _id: "$StakeId",
                     bet: { $first: "$$ROOT" },
                     Count: { $sum: 1 },
+                    UserNames: { $addToSet: "$UserName" },
                 },
             },
             {
                 $replaceRoot: {
-                    newRoot: { $mergeObjects: ["$bet", { Count: "$Count" }] },
+                    newRoot: { $mergeObjects: ["$bet", { Count: "$Count", UserNames: "$UserNames" }] },
                 },
             },
             {

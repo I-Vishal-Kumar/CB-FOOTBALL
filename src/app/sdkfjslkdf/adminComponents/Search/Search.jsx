@@ -10,7 +10,7 @@ const Search = ({ from }) => {
   const [debouncedVal] = useDebounce(searchKey, 100);
   useEffect(() => {
     if (!searchKey) {
-      router.push(`/admin/${from}`);
+      router.push(`/sdkfjslkdf/${from}`);
     } else {
       router.push(`?search=${debouncedVal}`);
     }

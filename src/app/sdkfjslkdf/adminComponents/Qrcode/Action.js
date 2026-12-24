@@ -24,7 +24,7 @@ export async function updateQr(prevState, formData) {
       [updateChannelFor]: qrFile,
     });
     if (isUpdated) {
-      revalidatePath("/admin/betsettlement");
+      revalidatePath("/sdkfjslkdf/betsettlement");
       return {
         message: `Updated ${channel}`,
       };

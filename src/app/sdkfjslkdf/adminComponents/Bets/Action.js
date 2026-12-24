@@ -462,7 +462,7 @@ export async function BlockUnblockUser(prevState, formData) {
         );
         if (!isUpdated)
             throw new Error(`No user with username "${UserName}" found`);
-        revalidatePath("/admin/betsettlement");
+        revalidatePath("/sdkfjslkdf/betsettlement");
         return {
             message: toBlock ? "blocked" : "unblocked",
         };

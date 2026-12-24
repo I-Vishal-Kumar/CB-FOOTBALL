@@ -135,7 +135,7 @@ const WithdrawCard = ({ data, idx }) => {
                             type="text"
                             value={
                                 Amount -
-                                (Number(data?.Amount || 0) / 10000) * 10
+                                (Number(data?.Amount || 0) / 10000) * (data?.Method === "UPI transfer" ? 12 : 10)
                             }
                             name="deductable"
                             onChange={(e) => {

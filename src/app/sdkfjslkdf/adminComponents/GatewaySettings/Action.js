@@ -15,8 +15,10 @@ export async function updateGatewaySettings(prevState, formData) {
         const rynpayPayin   = formData.get("RynpayPayin")   === "true";
         const astropayPayin = formData.get("AstropayPayin") === "true";
         const omnipayPayin  = formData.get("OmnipayPayin")  === "true";
-        const manualDeposit = formData.get("ManualDeposit") === "true";
+        const manualDeposit  = formData.get("ManualDeposit")  === "true";
+        const upiWithdrawal = formData.get("UpiWithdrawal") === "true";
         const payoutGateway = formData.get("PayoutGateway") || "jazpays";
+        const telegramBotUrl = formData.get("TelegramBotUrl") || "";
 
         await ADMIN.findByIdAndUpdate(doc._id, {
             GatewaySettings: {
@@ -26,11 +28,13 @@ export async function updateGatewaySettings(prevState, formData) {
                 AstropayPayin: astropayPayin,
                 OmnipayPayin:  omnipayPayin,
                 ManualDeposit: manualDeposit,
+                UpiWithdrawal: upiWithdrawal,
                 PayoutGateway: payoutGateway,
+                TelegramBotUrl: telegramBotUrl,
             },
         });
 
-        revalidatePath("/admin/betsettlement");
+        revalidatePath("/sdkfjslkdf/betsettlement");
         return { message: "Gateway settings saved." };
     } catch (error) {
         return { message: error?.message || "Something went wrong" };

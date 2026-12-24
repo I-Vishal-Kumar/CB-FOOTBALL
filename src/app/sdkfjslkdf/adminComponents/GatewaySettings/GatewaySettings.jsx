@@ -46,6 +46,7 @@ const PAYOUT_GATEWAYS = [
 const GatewaySettings = ({ settings = {} }) => {
     const [state, formAction] = useFormState(updateGatewaySettings, initialState);
     const [payoutGateway, setPayoutGateway] = useState(settings?.PayoutGateway || "jazpays");
+    const [telegramBotUrl, setTelegramBotUrl] = useState(settings?.TelegramBotUrl || "");
 
     return (
         <form action={formAction} className="px-3 py-2">
@@ -73,6 +74,12 @@ const GatewaySettings = ({ settings = {} }) => {
                 label="Manual Deposit (Payment link 2 & 3)"
                 name="ManualDeposit"
                 defaultChecked={settings?.ManualDeposit !== false}
+            />
+
+            <Toggle
+                label="UPI Withdrawal"
+                name="UpiWithdrawal"
+                defaultChecked={settings?.UpiWithdrawal !== false}
             />
 
             {/* ── Auto-payout gateway selector ── */}
@@ -104,6 +111,20 @@ const GatewaySettings = ({ settings = {} }) => {
                         </label>
                     ))}
                 </div>
+            </div>
+
+            {/* ── Telegram Bot URL ── */}
+            <div className="border-t pt-3 mt-1">
+                <p className="text-xs font-bold text-gray-500 uppercase mb-2">Telegram Bot URL</p>
+                <input type="hidden" name="TelegramBotUrl" value={telegramBotUrl} />
+                <input
+                    type="text"
+                    value={telegramBotUrl}
+                    onChange={(e) => setTelegramBotUrl(e.target.value)}
+                    placeholder="https://your-telegram-bot.onrender.com"
+                    className="w-full px-3 py-2 rounded-md border border-gray-200 text-sm focus:outline-none focus:border-blue-500"
+                />
+                <p className="text-xs text-gray-400 mt-1">Bot service URL for Telegram reward feature</p>
             </div>
 
             <button

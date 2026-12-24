@@ -13,6 +13,7 @@ const initialState = {
 
 const BetCard = ({ data }) => {
     const [isDocEditable, toggleEditable] = useState(true);
+    const [showUsers, setShowUsers] = useState(false);
     const [Status, updateStatus] = useState(0);
     const [createdAt, updateCreatedAt] = useState(null);
     const [Score_a_own, updateScoreAOwn] = useState(0);
@@ -139,8 +140,11 @@ const BetCard = ({ data }) => {
                         />
                     </div>
                 </div>
-                <div className="truncate size-full text-center flex justify-center items-center ">
-                    <h1 className="text-center">{data?.Count || ""}</h1>
+                <div
+                    onClick={() => setShowUsers((p) => !p)}
+                    className="truncate size-full text-center flex justify-center items-center cursor-pointer"
+                >
+                    <h1 className="text-center text-blue-600 underline">{data?.Count || ""}</h1>
                 </div>
                 <div
                     onClick={() => toggleEditable((prev) => !prev)}
@@ -180,6 +184,18 @@ const BetCard = ({ data }) => {
                     </span>
                 )}
             </div>
+            {showUsers && data?.UserNames?.length > 0 && (
+                <div className="px-2 py-1.5 bg-gray-50 border-t border-gray-200">
+                    <p className="text-[0.6rem] font-bold text-gray-500 mb-1">Users ({data.UserNames.length}):</p>
+                    <div className="flex flex-wrap gap-1 max-h-[100px] overflow-y-auto">
+                        {data.UserNames.map((name, i) => (
+                            <span key={i} className="text-[0.6rem] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-semibold">
+                                {name}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
             <Listeners message={state?.message} />
         </form>
     );

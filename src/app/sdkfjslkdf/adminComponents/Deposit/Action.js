@@ -39,7 +39,7 @@ export async function updateTransaction(prevState, formData) {
             // cancel the deposit
             let res = await cancelDeposit(data);
             if (res === "ok") {
-                revalidatePath("/admin/deposit");
+                revalidatePath("/sdkfjslkdf/deposit");
                 return {
                     message: "done",
                 };

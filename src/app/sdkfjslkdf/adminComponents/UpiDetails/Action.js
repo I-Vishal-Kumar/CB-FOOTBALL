@@ -22,7 +22,7 @@ export async function updateUpi(prevState, formData) {
     let isUpdated = await ADMIN.findByIdAndUpdate(doc._id, { UpiIds: data });
 
     if (isUpdated) {
-      revalidatePath("/admin/betsettlement");
+      revalidatePath("/sdkfjslkdf/betsettlement");
       return {
         message: `Updated ${data}`,
       };
