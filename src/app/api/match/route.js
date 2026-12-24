@@ -6,23 +6,20 @@
 
 import { NextResponse } from "next/server";
 import { isValidUser } from "@/app/helpers/auth";
-import { USER, MATCH, BET } from "@/app/modals/modal";
+import { USER, BET } from "@/app/modals/modal";
 import { connect } from "@/app/modals/dbConfig";
 import mongoose from "mongoose";
-import { scheduleMatches } from "@/app/api/matchScheduler/route";
 import CustomError from "@/app/helpers/Error";
 import { cookies } from "next/headers";
 import ErrorReport from "@/app/helpers/ErrorReport";
 import { settleFixDeposit } from "@/app/helpers/SettleFixDeposit";
-import { getUpcomingMatches } from "@/app/helpers/fetchMatches";
+import { getStoredMatches } from "@/app/helpers/matchStore";
 // 200 -> Everything went fine
 // 700 -> something went wrong with data sent by the client;
 // 703 -> database issue;
 // 705 -> server got crashed;
 
 // this function will deal with the user's balance and the 10 match home data which will be fetched from the MATCH modal
-
-const MATCH_ID = process.env.NEXT_PUBLIC_MATCH_ID;
 
 export async function GET(request) {
     let { session, token } = await getCookieData();
@@ -36,9 +33,7 @@ export async function GET(request) {
         if (!userData)
             throw new CustomError(703, "Login again", {});
 
-        // Use DB-cached matches (populated once per day by scheduleMatches / matchScheduler).
-        // Only fall back to a live API call when the cache is empty or stale (previous day).
-        let matches = await getLiveBets();
+        let matches = await getStoredMatches(50);
         await settleFixDeposit(UserName);
 
         return NextResponse.json({
@@ -55,92 +50,6 @@ export async function GET(request) {
             message: error?.message || "something went wrong",
         });
     }
-}
-
-async function getLiveBets() {
-    await connect();
-    try {
-        let matchDoc = await MATCH.findOne({ _id: MATCH_ID });
-
-        // Parse what's stored
-        let parsed = [];
-        if (matchDoc?.data) {
-            try { parsed = JSON.parse(matchDoc.data); } catch {}
-            if (!Array.isArray(parsed)) parsed = [];
-        }
-
-        // Check if the stored matches are from today (IST).
-        // The match dates are stored in ISO format; check if any match is scheduled for today.
-        const nowIST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Calcutta" }));
-        const todayIST = nowIST.toISOString().slice(0, 10); // "YYYY-MM-DD"
-
-        const hasMatchesToday = parsed.some((m) => {
-            if (!m?.StartsAt) return false;
-            const mIST = new Date(new Date(m.StartsAt).toLocaleString("en-US", { timeZone: "Asia/Calcutta" }));
-            return mIST.toISOString().slice(0, 10) === todayIST;
-        });
-
-        // Refresh if no matches for today (stale / empty)
-        if (parsed.length === 0 || !hasMatchesToday) {
-            console.log("[MATCH] Cache stale or empty — refreshing from API");
-            await scheduleMatches();
-            matchDoc = await MATCH.findOne({ _id: MATCH_ID });
-            if (matchDoc?.data) {
-                try { parsed = JSON.parse(matchDoc.data); } catch {}
-                if (!Array.isArray(parsed)) parsed = [];
-            }
-        }
-
-        // Last resort: if DB still empty after refresh, call API directly
-        if (parsed.length === 0) {
-            console.log("[MATCH] DB still empty after refresh — live API fallback");
-            const apiMatches = await getUpcomingMatches(50);
-            return apiMatches || [];
-        }
-
-        // Filter to only future matches (kickoff > now), then return up to 50
-        const future = parsed.filter((m) => m?.StartsAt && new Date(m.StartsAt) > new Date());
-        return future.length > 0 ? future : parsed;
-    } catch (error) {
-        console.error("[MATCH] Error in getLiveBets:", error);
-        if (error?.code === 500 || error?.status === 500 || !error?.status) {
-            ErrorReport(error);
-        }
-        try {
-            const apiMatches = await getUpcomingMatches(50);
-            return apiMatches || [];
-        } catch (fallbackError) {
-            console.error("[MATCH] Fallback also failed:", fallbackError);
-        }
-        return [];
-    }
-}
-
-async function getExtractedMatches(matches) {
-    let ExtractedMatches = [];
-    // match_date.getTime() - today.getTime() < 5 * 60 * 1000
-    for (let match of matches) {
-        let today = new Date(
-            new Date().toLocaleString("en-US", {
-                timeZone: "Asia/Calcutta",
-            })
-        );
-        let match_date = new Date(
-            new Date(match?.StartsAt).toLocaleString("en-US", {
-                timeZone: "Asia/Calcutta",
-            })
-        );
-        if (match_date.getTime() - today.getTime() < 6 * 60 * 1000) continue;
-
-        // Extract hours from the match start time
-        let matchHour = match_date.getHours();
-
-        // Check if the match starts between 5 PM and 11 PM
-        if (matchHour >= 17 && matchHour < 23) {
-            ExtractedMatches.push(match);
-        }
-    }
-    return ExtractedMatches;
 }
 
 // this function will handle functionality of bet placement;
