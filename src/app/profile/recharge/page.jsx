@@ -555,12 +555,30 @@ function Page() {
  * hosted cashier page as the always-present fallback.
  */
 function UpiAppSheet({ data, onClose }) {
+  // TopPay omits some of these per order (gpay is often null), so only the
+  // links that actually came back are offered.
   const apps = [
-    { key: "gpay",    label: "Google Pay", color: "#1a73e8", link: data?.gpay },
-    { key: "phonepe", label: "PhonePe",    color: "#5f259f", link: data?.phonepe },
-    { key: "paytm",   label: "Paytm",      color: "#00baf2", link: data?.paytm },
-    { key: "upi",     label: "Any UPI app", color: "#034694", link: data?.upi },
+    { key: "gpay",    label: "Google Pay",  color: "#1a73e8", link: data?.gpay },
+    { key: "phonepe", label: "PhonePe",     color: "#5f259f", link: data?.phonepe },
+    { key: "paytm",   label: "Paytm",       color: "#00baf2", link: data?.paytm },
+    { key: "upi",     label: "Any UPI app", color: "#034694", link: data?.upi_link },
   ].filter((a) => a.link);
+
+  const copyVpa = async () => {
+    if (!data?.upi_vpa) return;
+    try {
+      await navigator.clipboard.writeText(data.upi_vpa);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = data.upi_vpa;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+  };
 
   return (
     <div
@@ -600,6 +618,25 @@ function UpiAppSheet({ data, onClose }) {
                 <span className="text-[0.9rem] text-gray-400">›</span>
               </a>
             ))}
+          </div>
+        )}
+
+        {data?.upi_vpa && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2.5">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.55rem] uppercase tracking-wider text-gray-500">
+                Or pay this UPI ID
+              </span>
+              <span className="block truncate text-[0.78rem] font-[600] text-[#333333]">
+                {data.upi_vpa}
+              </span>
+            </span>
+            <button
+              onClick={copyVpa}
+              className="flex-shrink-0 rounded-md bg-[#034694] px-3 py-1.5 text-[0.65rem] font-[600] text-white"
+            >
+              Copy
+            </button>
           </div>
         )}
 

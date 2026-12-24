@@ -79,11 +79,15 @@ export async function POST(request) {
                 order_no:      TransactionId,
                 plat_order_no: d.platOrderNum || "",
                 amount:        Amount,
-                // UPI deep links, so the app can hand off straight to a payment app
-                upi:     d.upi     || "",
-                gpay:    d.gpay    || "",
-                phonepe: d.phonepe || "",
-                paytm:   d.paytm   || "",
+                // Deep links, so the app can hand off straight to a payment app.
+                // Note TopPay's `upi` field is a bare VPA (9142634869-3@axl),
+                // NOT a link — the real upi:// intent lives in `upiQrCode`.
+                // `gpay` comes back null on some orders, so nothing is assumed.
+                upi_link: d.upiQrCode || "",
+                upi_vpa:  d.upi       || "",
+                gpay:     d.gpay      || "",
+                phonepe:  d.phonepe   || "",
+                paytm:    d.paytm     || "",
             },
         });
     } catch (error) {
