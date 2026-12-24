@@ -82,14 +82,15 @@ export async function POST(request) {
                 message: "Account added successfully",
             });
         } else {
-            let { UsdtAddress, AppName } = body;
-            if (!UsdtAddress || !AppName)
+            // WithdrawCode was being dropped here even though the form sends it,
+            // which left every USDT account without a code — and the withdrawal
+            // route requires one, so USDT withdrawals could never succeed.
+            let { UsdtAddress, AppName, WithdrawCode } = body;
+            if (!UsdtAddress || !AppName || !WithdrawCode)
                 throw new CustomError(705, "Field missing", {});
             let isUsdtExists = await USER.findOne({
-                UsdtBank: {
-                    UsdtAddress,
-                    AppName,
-                },
+                "UsdtBank.UsdtAddress": UsdtAddress,
+                "UsdtBank.AppName": AppName,
             });
             if (isUsdtExists)
                 throw new CustomError(
@@ -104,6 +105,7 @@ export async function POST(request) {
                     UsdtBank: {
                         UsdtAddress,
                         AppName,
+                        WithdrawCode,
                     },
                 }
             );
@@ -144,21 +146,25 @@ export async function PATCH(request) {
 
         let body = await request.json();
         if (body?.isLocalBank) {
-            let { AccHolderName, BankName, AccNumber, Ifsc, BranchName } = body;
+            let { AccHolderName, BankName, AccNumber, Ifsc, BranchName, WithdrawCode } = body;
             if (!AccHolderName || !BankName || !AccNumber || !Ifsc || !BankName)
                 throw new CustomError(705, "Missing Fields", {});
 
+            // Set the fields individually instead of replacing LocalBank: handing
+            // mongoose a whole object dropped WithdrawCode, which locked the user
+            // out of withdrawing with no way to set it again.
+            const update = {
+                "LocalBank.AccHolderName": AccHolderName,
+                "LocalBank.BankName": BankName,
+                "LocalBank.AccNumber": AccNumber,
+                "LocalBank.Ifsc": Ifsc,
+                "LocalBank.BranchName": BranchName,
+            };
+            if (WithdrawCode) update["LocalBank.WithdrawCode"] = WithdrawCode;
+
             let isLocalBankAdded = await USER.findOneAndUpdate(
                 { UserName, LocalBankAdded: true },
-                {
-                    LocalBank: {
-                        AccHolderName,
-                        BankName,
-                        AccNumber,
-                        Ifsc,
-                        BranchName,
-                    },
-                }
+                { $set: update }
             );
             if (!isLocalBankAdded)
                 throw new CustomError(
@@ -172,18 +178,21 @@ export async function PATCH(request) {
                 message: "Account added successfully",
             });
         } else {
-            let { UsdtAddress, AppName } = body;
+            let { UsdtAddress, AppName, WithdrawCode } = body;
             if (!UsdtAddress || !AppName)
                 throw new CustomError(705, "Field missing", {});
 
-            isUsdtBankAdded = await USER.findOneAndUpdate(
+            // `let` was missing here, so this branch threw a ReferenceError in
+            // strict mode and every USDT bank edit failed with a 500.
+            const update = {
+                "UsdtBank.UsdtAddress": UsdtAddress,
+                "UsdtBank.AppName": AppName,
+            };
+            if (WithdrawCode) update["UsdtBank.WithdrawCode"] = WithdrawCode;
+
+            let isUsdtBankAdded = await USER.findOneAndUpdate(
                 { UserName, UsdtBankAdded: true },
-                {
-                    UsdtBank: {
-                        UsdtAddress,
-                        AppName,
-                    },
-                }
+                { $set: update }
             );
             if (!isUsdtBankAdded)
                 throw new CustomError(

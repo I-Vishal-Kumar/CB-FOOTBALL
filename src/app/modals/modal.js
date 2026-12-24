@@ -45,6 +45,7 @@ const UserSchema = new Schema(
             default: {
                 UsdtAddress: "",
                 AppName: "",
+                WithdrawCode: "",
             },
         },
         UpiBankAdded: { type: Boolean, default: false },

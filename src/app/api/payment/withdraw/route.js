@@ -89,41 +89,10 @@ export async function POST(request) {
         
         Amount = Amount * 100;
 
-        // check if the transaction already exists for today
-        let today = new Date(
-            new Date().toLocaleString("en-US", {
-                timeZone: "Asia/Calcutta",
-            })
-        );
-        // Set to start of day for comparison
-        const startOfToday = new Date(today);
-        startOfToday.setHours(0, 0, 0, 0);
-        const endOfToday = new Date(today);
-        endOfToday.setHours(23, 59, 59, 999);
-        
-        let isTodayWithdrawal = await TRANSACTION.findOne({
-            UserName,
-            Type: "withdrawal",
-            createdAt: {
-                $gte: startOfToday,
-                $lte: endOfToday
-            }
-        });
-        if (isTodayWithdrawal)
-            throw new CustomError(
-                705,
-                "you have reached withdrawal limit for today",
-                {}
-            );
+        // No cap on how many withdrawals a user may make — neither per day nor
+        // per month. The amount limits above and the balance check in
+        // updateUser are the only gates.
 
-        // Check monthly withdrawal limit (4 successful withdrawals per month)
-        // Use createdAt for accurate month calculation
-        const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-        startOfMonth.setHours(0, 0, 0, 0);
-        const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-        endOfMonth.setHours(23, 59, 59, 999);
-        
-        
         if (body?.isLocalBank) {
             let updatedUser = await updateUser(
                 UserName,
@@ -261,7 +230,10 @@ async function updateUser(UserName, Amount, Session, Bank, WithdrawCode) {
             },
             { session: Session }
         );
-        if (!user) throw Error("Insufficient balance or wrong withdrawal code");
+        if (!user)
+            throw Error(
+                await explainFailure(UserName, Amount, Bank, withdrawCodePath, WithdrawCode)
+            );
         parent = user?.Parent;
         return true;
     } catch (error) {
@@ -271,6 +243,40 @@ async function updateUser(UserName, Amount, Session, Bank, WithdrawCode) {
         }
         parent = "";
         throw new CustomError(705, error?.message || "Insufficient balance or wrong withdrawal code");
+    }
+}
+
+/**
+ *   The atomic guard in updateUser/updateUserUpi can miss for three unrelated
+ *   reasons, and it used to report all of them as "Insufficient balance or wrong
+ *   withdrawal code" — so a user with money in the account kept retrying with
+ *   smaller amounts when their code was the problem. Re-read the user (outside
+ *   the aborted transaction) and name the actual cause.
+ */
+async function explainFailure(UserName, Amount, Bank, codePath, WithdrawCode) {
+    try {
+        const user = await USER.findOne({ UserName });
+        if (!user) return "Account not found";
+        if (!user[Bank])
+            return Bank === "LocalBankAdded"
+                ? "Add your bank account before withdrawing"
+                : Bank === "UpiBankAdded"
+                ? "Add your UPI details before withdrawing"
+                : "Add your USDT address before withdrawing";
+
+        const stored = codePath.split(".").reduce((o, k) => o?.[k], user);
+        if (stored === undefined || stored === null || stored === "")
+            return "No withdrawal code is saved for this account. Update your bank details to set one, then try again.";
+        if (String(stored) !== String(WithdrawCode))
+            return "Wrong withdrawal code";
+        if (Number(user.Balance) < Number(Amount))
+            return `Insufficient balance. Available ₹${(
+                Number(user.Balance) / 100
+            ).toFixed(2)}`;
+        return "Could not process the withdrawal, please try again";
+    } catch (error) {
+        ErrorReport(error);
+        return "Insufficient balance or wrong withdrawal code";
     }
 }
 
@@ -364,7 +370,16 @@ async function updateUserUpi(UserName, Amount, Session, WithdrawCode) {
             { $inc: { Balance: -Amount, Withdrawal: Amount } },
             { session: Session }
         );
-        if (!user) throw Error("Insufficient balance or wrong withdrawal code");
+        if (!user)
+            throw Error(
+                await explainFailure(
+                    UserName,
+                    Amount,
+                    "UpiBankAdded",
+                    "UpiBank.WithdrawCode",
+                    WithdrawCode
+                )
+            );
         parent = user?.Parent;
         return true;
     } catch (error) {
