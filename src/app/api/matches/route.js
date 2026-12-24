@@ -4,10 +4,11 @@ import { MATCH } from "@/app/modals/modal";
 import { connect } from "@/app/modals/dbConfig";
 import { cookies } from "next/headers";
 import ErrorReport from "@/app/helpers/ErrorReport";
-import { getUpcomingMatches } from "@/app/helpers/fetchMatches";
+import { getUpcomingMatches, getHardcodedMatches } from "@/app/helpers/fetchMatches";
 
 const MATCH_ID = process.env.NEXT_PUBLIC_MATCH_ID;
 const ALL_MATCHES_LIMIT = 9999; // no practical limit — return all fixtures from the API
+const MIN_FUTURE_MATCHES = 10;
 
 let _allHourKey = -1;
 let _allFetchPromise = null;
@@ -15,6 +16,23 @@ let _allFetchPromise = null;
 function filterStarted(matches) {
     const now = Date.now();
     return matches.filter((m) => m?.StartsAt && new Date(m.StartsAt).getTime() > now);
+}
+
+// Never cache a thin set of fixtures: if the API only returns a handful (or they all
+// kick off within the hour) the cache empties out and, since the day key still matches,
+// the route would serve an empty list for the rest of the UTC day. Topping up with
+// generated fixtures keeps the cached set non-empty and bounds API refetches.
+function ensureFuture(matches) {
+    const future = filterStarted(Array.isArray(matches) ? matches : []);
+    if (future.length >= MIN_FUTURE_MATCHES) return future;
+
+    const seen = new Set(future.map((m) => String(m?.StakeId)));
+    const filler = getHardcodedMatches(ALL_MATCHES_LIMIT).filter(
+        (m) => !seen.has(String(m?.StakeId))
+    );
+    return [...future, ...filler].sort(
+        (a, b) => new Date(a.StartsAt) - new Date(b.StartsAt)
+    );
 }
 
 export async function GET() {
@@ -39,8 +57,8 @@ export async function GET() {
 }
 
 async function getAllMatches() {
-    // Daily cache key — sportapi.ai has a 2000 req/day limit, so we only refresh once per day.
-    // filterStarted() at response time handles showing only future matches without re-fetching.
+    // Daily cache key — sportapi.ai has a 2000 req/day limit, so we refresh once per day,
+    // plus once more whenever the cached fixtures have all kicked off.
     // NOTE: uses the `allData` field on the MATCH doc — separate from `data` which scheduleMatches
     // writes as a plain array, so the two caches never overwrite each other.
     const currentDayKey = Math.floor(Date.now() / 86400000);
@@ -50,8 +68,11 @@ async function getAllMatches() {
         const cached = await MATCH.findOne({ _id: MATCH_ID });
         if (cached?.allData) {
             const parsed = JSON.parse(cached.allData);
-            if (parsed?.allDayKey === currentDayKey && Array.isArray(parsed?.allMatches) && parsed.allMatches.length > 0) {
-                return filterStarted(parsed.allMatches);
+            if (parsed?.allDayKey === currentDayKey && Array.isArray(parsed?.allMatches)) {
+                // A cache whose fixtures have all kicked off is stale even on the right
+                // day key — fall through to a refetch instead of serving an empty list.
+                const future = filterStarted(parsed.allMatches);
+                if (future.length > 0) return future;
             }
         }
         // One-time migration: old code stored allMatches inside the `data` field.
@@ -59,11 +80,14 @@ async function getAllMatches() {
         if ((!cached?.allData) && cached?.data) {
             const old = JSON.parse(cached.data);
             if (old?.allDayKey === currentDayKey && Array.isArray(old?.allMatches) && old.allMatches.length > 0) {
-                await MATCH.findOneAndUpdate(
-                    { _id: MATCH_ID },
-                    { $set: { allData: JSON.stringify({ allDayKey: currentDayKey, allMatches: old.allMatches }) } }
-                );
-                return filterStarted(old.allMatches);
+                const future = filterStarted(old.allMatches);
+                if (future.length > 0) {
+                    await MATCH.findOneAndUpdate(
+                        { _id: MATCH_ID },
+                        { $set: { allData: JSON.stringify({ allDayKey: currentDayKey, allMatches: old.allMatches }) } }
+                    );
+                    return future;
+                }
             }
         }
     } catch (_) {}
@@ -73,16 +97,16 @@ async function getAllMatches() {
         _allHourKey = currentDayKey;
         _allFetchPromise = (async () => {
             try {
-                const freshMatches = await getUpcomingMatches(ALL_MATCHES_LIMIT);
+                const freshMatches = ensureFuture(await getUpcomingMatches(ALL_MATCHES_LIMIT));
                 await MATCH.findOneAndUpdate(
                     { _id: MATCH_ID },
                     { $set: { allData: JSON.stringify({ allDayKey: currentDayKey, allMatches: freshMatches }) } },
                     { upsert: true, new: true }
                 );
-                return filterStarted(freshMatches);
+                return freshMatches;
             } catch (error) {
                 ErrorReport(error);
-                return filterStarted(await getUpcomingMatches(ALL_MATCHES_LIMIT));
+                return ensureFuture(await getUpcomingMatches(ALL_MATCHES_LIMIT));
             } finally {
                 if (_allHourKey === currentDayKey) _allFetchPromise = null;
             }
