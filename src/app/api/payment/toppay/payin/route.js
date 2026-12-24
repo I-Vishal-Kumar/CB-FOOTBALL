@@ -79,6 +79,14 @@ export async function POST(request) {
                 order_no:      TransactionId,
                 plat_order_no: d.platOrderNum || "",
                 amount:        Amount,
+                // TopPay varies the paise so it can tell concurrent payments to
+                // the same VPA apart, so the figure the UPI app asks for is not
+                // the order amount. Show the payer what they will actually be
+                // charged, taken from the intent itself.
+                pay_amount:    (() => {
+                    const m = String(d.upiQrCode || "").match(/[?&]am=([0-9.]+)/);
+                    return m ? m[1] : String(Amount);
+                })(),
                 // Deep links, so the app can hand off straight to a payment app.
                 // Note TopPay's `upi` field is a bare VPA (9142634869-3@axl),
                 // NOT a link — the real upi:// intent lives in `upiQrCode`.

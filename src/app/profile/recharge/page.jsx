@@ -592,8 +592,13 @@ function UpiAppSheet({ data, onClose }) {
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-300" />
 
         <h2 className="text-[0.95rem] font-[700] text-[#034694]">
-          Pay ₹{data?.amount}
+          Pay ₹{data?.pay_amount || data?.amount}
         </h2>
+        {data?.pay_amount && Number(data.pay_amount) !== Number(data.amount) && (
+          <p className="mt-0.5 text-[0.62rem] text-gray-600">
+            Pay this exact amount — ₹{data.amount} will be credited.
+          </p>
+        )}
         <p className="mt-0.5 text-[0.6rem] text-gray-500">
           Order {data?.order_no}
         </p>
