@@ -89,9 +89,27 @@ export async function POST(request) {
         
         Amount = Amount * 100;
 
-        // No cap on how many withdrawals a user may make — neither per day nor
-        // per month. The amount limits above and the balance check in
-        // updateUser are the only gates.
+        // One withdrawal per day still stands; the monthly cap of four is gone,
+        // so there is no limit on how many a user may make over a month.
+        const today = new Date(
+            new Date().toLocaleString("en-US", { timeZone: "Asia/Calcutta" })
+        );
+        const startOfToday = new Date(today);
+        startOfToday.setHours(0, 0, 0, 0);
+        const endOfToday = new Date(today);
+        endOfToday.setHours(23, 59, 59, 999);
+
+        const isTodayWithdrawal = await TRANSACTION.findOne({
+            UserName,
+            Type: "withdrawal",
+            createdAt: { $gte: startOfToday, $lte: endOfToday },
+        });
+        if (isTodayWithdrawal)
+            throw new CustomError(
+                705,
+                "you have reached withdrawal limit for today",
+                {}
+            );
 
         if (body?.isLocalBank) {
             let updatedUser = await updateUser(
