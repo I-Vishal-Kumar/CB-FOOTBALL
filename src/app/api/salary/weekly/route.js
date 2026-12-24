@@ -60,7 +60,13 @@ function getPaidTiersForCycle(user, cycle) {
     return Math.abs(stored - current) < 2000 ? (user.WeeklySalaryPaidTiers || []) : [];
 }
 
-async function getActiveDownlineCount(userName, since = BASE_DATE) {
+async function getActiveDownlineCount(userName, since, until) {
+    const dateCond = [
+        { $eq: ["$$m.FirstDeposit", false] },
+        { $gte: ["$$m.FirstDepositDate", since] },
+    ];
+    if (until) dateCond.push({ $lt: ["$$m.FirstDepositDate", until] });
+
     const result = await USER.aggregate([
         { $match: { UserName: userName } },
         {
@@ -80,12 +86,7 @@ async function getActiveDownlineCount(userName, since = BASE_DATE) {
                         $filter: {
                             input: "$downline",
                             as: "m",
-                            cond: {
-                                $and: [
-                                    { $eq:  ["$$m.FirstDeposit", false] },
-                                    { $gte: ["$$m.FirstDepositDate", since] },
-                                ],
-                            },
+                            cond: { $and: dateCond },
                         },
                     },
                 },
@@ -129,19 +130,20 @@ export async function GET() {
         }
 
         // Display count: only members recruited in the CURRENT cycle (resets each cycle)
-        const activeCount = await getActiveDownlineCount(UserName, cycle.cycleStart);
+        const activeCount = await getActiveDownlineCount(UserName, cycle.cycleStart, cycle.cycleEnd);
 
         // Band salary: highest qualifying tier only (not accumulated)
         const bandTier = [...TIERS].reverse().find((t) => activeCount >= t.members) || null;
 
         // Claimable from previous completed cycle (after midnight end of day 7)
-        // Uses the previous cycle's member count, not the current display count
+        // Only counts members recruited DURING that cycle, not cumulative
         let totalClaimable = 0;
         if (cycle.cycleNumber > 0) {
             const prevCycleStart = new Date(BASE_DATE.getTime() + (cycle.cycleNumber - 1) * CYCLE_MS);
+            const prevCycleEnd = cycle.cycleStart;
             const prevPaid = getPaidTiersForCycle(user, { started: true, cycleStart: prevCycleStart });
             if (prevPaid.length === 0) {
-                const prevCount = await getActiveDownlineCount(UserName, prevCycleStart);
+                const prevCount = await getActiveDownlineCount(UserName, prevCycleStart, prevCycleEnd);
                 const prevBand = [...TIERS].reverse().find((t) => prevCount >= t.members) || null;
                 if (prevBand) totalClaimable = prevBand.salary / 100;
             }
@@ -199,10 +201,11 @@ export async function POST() {
         if (cycle.cycleNumber === 0)
             return NextResponse.json({ status: 400, message: "First cycle has not completed yet" });
 
-        // Claim from the previous completed cycle
+        // Claim from the previous completed cycle — only members from that cycle count
         const prevCycleStart = new Date(BASE_DATE.getTime() + (cycle.cycleNumber - 1) * CYCLE_MS);
+        const prevCycleEnd = cycle.cycleStart;
 
-        const activeCount = await getActiveDownlineCount(UserName);
+        const activeCount = await getActiveDownlineCount(UserName, prevCycleStart, prevCycleEnd);
         const paidTiers   = getPaidTiersForCycle(user, { started: true, cycleStart: prevCycleStart });
 
         const claimable = TIERS.filter(
