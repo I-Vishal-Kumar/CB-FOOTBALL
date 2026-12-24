@@ -25,6 +25,8 @@
     "ionicons": "^7.2.2",
     "jose": "^5.2.2",
     "jsonwebtoken": "^9.0.2",
+    "libphonenumber-js": "^1.13.19",
+    "lucide-react": "^1.94.0",
     "md5": "^2.3.0",
     "moment-timezone": "^0.5.45",
     "mongoose": "^8.2.0",

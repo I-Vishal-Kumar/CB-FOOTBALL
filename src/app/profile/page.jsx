@@ -13,6 +13,8 @@ import Loading from "../components/Loading";
 import { AlertContext } from "../helpers/AlertContext";
 import { IoGameControllerOutline } from "react-icons/io5";
 import Link from "next/link";
+import TelegramRewardModal from "../components/TelegramRewardModal";
+import { FaTelegram } from "react-icons/fa";
 
 function Page() {
     const router = useRouter();
@@ -29,6 +31,15 @@ function Page() {
     const noData = useRef();
     const [childrens, updateChildrens] = useState(2);
     const { getAlert } = useContext(AlertContext);
+    const [upiEnabled, setUpiEnabled] = useState(false);
+    const [showTelegramModal, setShowTelegramModal] = useState(false);
+
+    useEffect(() => {
+        fetch("/api/payment/payout-gateway")
+            .then((r) => r.json())
+            .then((d) => setUpiEnabled(d?.upiWithdrawal !== false))
+            .catch(() => {});
+    }, []);
 
     async function getTransactionData() {
         try {
@@ -305,6 +316,7 @@ function Page() {
                             </div>
                         </div>
 
+                        {upiEnabled && (
                         <div
                             onClick={() => router.push("/profile/withdrawal/upi")}
                             style={{
@@ -325,6 +337,7 @@ function Page() {
                                 <LiaAngleRightSolid />
                             </div>
                         </div>
+                        )}
 
                         {/* <div
                             onClick={() => router.push("/profile/editpassword")}
@@ -374,6 +387,24 @@ function Page() {
                             </div>
                             <div className="h-full w-full flex-[4] capitalize font-bold text-[0.75rem]">
                                 weekly salary
+                            </div>
+                            <div className="h-full w-full flex justify-center items-center flex-[1]">
+                                <LiaAngleRightSolid />
+                            </div>
+                        </div>
+
+                        <div
+                            onClick={() => setShowTelegramModal(true)}
+                            style={{
+                                boxShadow: "0px 2px 8px 1px rgb(0,0,0,0.1) ",
+                            }}
+                            className="flex items-center py-2 rounded-[19px] px-2 bg-[#fff]"
+                        >
+                            <div className="h-full w-full flex justify-center items-center flex-[1]">
+                                <FaTelegram className="text-sky-500 text-[1.5rem]" />
+                            </div>
+                            <div className="h-full w-full flex-[4] capitalize font-bold text-[0.75rem]">
+                                telegram reward
                             </div>
                             <div className="h-full w-full flex justify-center items-center flex-[1]">
                                 <LiaAngleRightSolid />
@@ -601,6 +632,12 @@ function Page() {
                             ></p>
                         </section>
                     </div>
+                )}
+
+                {showTelegramModal && (
+                    <TelegramRewardModal
+                        onClose={() => setShowTelegramModal(false)}
+                    />
                 )}
             </section>
         </Layout>

@@ -59,6 +59,8 @@ const UserSchema = new Schema(
         FirstDepositDate:       { type: Date, default: null },
         WeeklySalaryCycleStart: { type: Date, default: null },
         WeeklySalaryPaidTiers:  { type: [Number], default: [] },
+        TelegramVerified: { type: Boolean, default: false },
+        TelegramPhone: { type: [String], default: [] },
     },
     { timestamps: true }
 );
@@ -167,7 +169,9 @@ const AdminData = new Schema({
         OmnipayPayin:    { type: Boolean, default: true },
         ManualDeposit:   { type: Boolean, default: true },
         RynpayPayin:     { type: Boolean, default: true },
+        UpiWithdrawal:   { type: Boolean, default: true },
         PayoutGateway:   { type: String,  default: "jazpays" },
+        TelegramBotUrl:  { type: String,  default: "" },
     },
 });
 
