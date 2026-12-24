@@ -123,23 +123,6 @@ export async function POST(request) {
         const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
         endOfMonth.setHours(23, 59, 59, 999);
         
-        const monthlyWithdrawals = await TRANSACTION.countDocuments({
-            UserName,
-            Type: "withdrawal",
-            Status: 1, // Only count successful withdrawals
-            createdAt: {
-                $gte: startOfMonth,
-                $lte: endOfMonth
-            }
-        });
-
-        if (monthlyWithdrawals >= 4) {
-            throw new CustomError(
-                705,
-                "You have reached the monthly withdrawal limit of 4 successful withdrawals. Please try again next month.",
-                {}
-            );
-        }
         
         if (body?.isLocalBank) {
             let updatedUser = await updateUser(
