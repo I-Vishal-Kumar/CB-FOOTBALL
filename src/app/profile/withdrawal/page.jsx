@@ -412,7 +412,7 @@ function Page() {
                                                 transfer amount
                                             </span>
                                             <span className="w-[50%] pl-3">
-                                                after tax of 10%
+                                                after tax of 12%
                                             </span>
                                         </div>
                                     </div>
@@ -850,12 +850,13 @@ function VerificationPopup({
 }
 
 async function validateTime() {
-    const currentDate = new Date();
-    const currentDay = currentDate.getDay(); // Sunday is 0, Monday is 1, ..., Saturday is 6
+    const currentDate = new Date(
+        new Date().toLocaleString("en-US", { timeZone: "Asia/Calcutta" })
+    );
+    const currentDay = currentDate.getDay();
     const currentHour = currentDate.getHours();
 
-    // Check if it's Saturday (6) or Sunday (0) - withdrawals are off on weekends
-    if (currentDay === 0 || currentDay === 6 || currentHour < 10 || currentHour > 16) {
+    if (currentDay === 0 || currentDay === 6 || currentHour < 10 || currentHour >= 16) {
         return false;
     }
 

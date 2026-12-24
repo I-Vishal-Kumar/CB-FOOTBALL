@@ -40,8 +40,9 @@ export async function POST(request) {
     let Session = await mongoose.startSession();
     await Session.startTransaction();
     let { session, token } = await getCookieData();
+    let UserName;
     try {
-        const UserName = await isValidUser(token, session);
+        UserName = await isValidUser(token, session);
         if (!UserName)
             return NextResponse.json({
                 status: 302,
@@ -55,7 +56,7 @@ export async function POST(request) {
         if (!(await validateTime()))
             throw new CustomError(
                 705,
-                "Withdrawals are not available on Saturday and Sunday. Please try again on Monday to Friday."
+                "Withdrawals are available Monday to Friday, 10:00 AM to 4:00 PM IST only."
             );
 
         if (!Amount) throw new CustomError(705, "Enter a valid amount", {});
@@ -70,10 +71,10 @@ export async function POST(request) {
                 throw new CustomError(705, "Minimum UPI withdrawal amount is ₹500", {});
             if (Amount > 9000)
                 throw new CustomError(705, "Maximum UPI withdrawal amount is ₹9,000", {});
-            // UPI only works with RynPay - check admin gateway
-            const adminGwDoc = await ADMIN.findOne({}, { "GatewaySettings.PayoutGateway": 1 });
-            const payoutGateway = adminGwDoc?.GatewaySettings?.PayoutGateway || "jazpays";
-            if (payoutGateway !== "rynpay")
+            // Check admin UPI toggle
+            const adminGwDoc = await ADMIN.findOne({}, { "GatewaySettings.UpiWithdrawal": 1 });
+            const upiEnabled = adminGwDoc?.GatewaySettings?.UpiWithdrawal !== false;
+            if (!upiEnabled)
                 throw new CustomError(705, "UPI withdrawal is currently unavailable. Please use bank transfer.", {});
         } else {
             // USDT: 50 USDT minimum at 88 INR/USDT
@@ -544,13 +545,16 @@ async function validateTime() {
             timeZone: "Asia/Calcutta",
         })
     );
-    const currentDay = Number(currentDate.getDay()); // Sunday is 0, Monday is 1, ..., Saturday is 6
+    const currentDay = Number(currentDate.getDay());
+    const currentHour = currentDate.getHours();
 
-    // Check if it's Saturday (6) or Sunday (0) - withdrawals are off on weekends
     if (currentDay === 0 || currentDay === 6) {
         return false;
     }
 
-    // No time restrictions - withdrawals available 24/7 on weekdays
+    if (currentHour < 10 || currentHour >= 16) {
+        return false;
+    }
+
     return true;
 }

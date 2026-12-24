@@ -23,6 +23,7 @@ function Page() {
     const [withdrawPass, setWithdrawPass] = useState("");
     const [showAddUpi, setShowAddUpi] = useState(false);
     const [payoutGateway, setPayoutGateway] = useState(null);
+    const [upiEnabled, setUpiEnabled] = useState(true);
     const router = useRouter();
 
     useEffect(() => {
@@ -37,7 +38,10 @@ function Page() {
     useEffect(() => {
         fetch("/api/payment/payout-gateway")
             .then((r) => r.json())
-            .then((d) => setPayoutGateway(d?.gateway || "jazpays"))
+            .then((d) => {
+                setPayoutGateway(d?.gateway || "jazpays");
+                setUpiEnabled(d?.upiWithdrawal !== false);
+            })
             .catch(() => setPayoutGateway("jazpays"));
     }, []);
 
@@ -89,7 +93,7 @@ function Page() {
     const upiAdded = !!userOtherData?.UpiBankAdded;
     const upiId = userOtherData?.UpiBank?.UpiId || "";
     const upiHolder = userOtherData?.UpiBank?.AccountHolder || "";
-    const rynpayActive = payoutGateway === "rynpay";
+    const rynpayActive = upiEnabled;
 
     return (
         <Layout>
@@ -173,7 +177,7 @@ function Page() {
                         {payoutGateway !== null && !rynpayActive && (
                             <div className="mx-1 mb-3 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
                                 <p className="text-[0.65rem] text-orange-700 font-semibold">
-                                    UPI withdrawal is currently unavailable. The admin has not selected RynPay as the active payout gateway. Please use bank transfer.
+                                    UPI withdrawal is currently unavailable. Please use bank transfer.
                                 </p>
                             </div>
                         )}

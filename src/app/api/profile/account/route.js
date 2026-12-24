@@ -34,7 +34,7 @@ export async function POST(request) {
                 throw new CustomError(705, "Missing Fields", {});
 
             let isUpiBankAdded = await USER.findOneAndUpdate(
-                { UserName, UpiBankAdded: false },
+                { UserName, UpiBankAdded: { $ne: true } },
                 {
                     UpiBankAdded: true,
                     UpiBank: { UpiId, AccountHolder, WithdrawCode },

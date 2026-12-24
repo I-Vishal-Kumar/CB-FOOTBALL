@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import { setDefaultResultOrder } from "dns";
+setDefaultResultOrder("ipv4first");
 
 const BASE_URL = "https://api.gpay.one";
 
