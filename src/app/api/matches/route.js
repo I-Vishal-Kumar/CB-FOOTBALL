@@ -46,9 +46,12 @@ export async function GET() {
         await connect();
         const matches = await getAllMatches();
 
+        // no-store: the fixture list changes as matches kick off, and a cached empty
+        // response would otherwise stick in the browser for a full hour. Upstream API
+        // load is already bounded by the allData cache in getAllMatches().
         return NextResponse.json(
             { status: 200, data: { matches } },
-            { headers: { "Cache-Control": "public, max-age=3600" } }
+            { headers: { "Cache-Control": "no-store" } }
         );
     } catch (error) {
         if (error?.code === 500 || error?.status === 500 || !error?.status) ErrorReport(error);
