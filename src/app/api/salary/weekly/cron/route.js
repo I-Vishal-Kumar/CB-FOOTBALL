@@ -38,15 +38,18 @@ function getPaidTiers(user, cycleStart) {
 
 // Count active downline across 6 levels using in-memory BFS (much cheaper than
 // running $graphLookup per user when processing all users in one cron pass).
-function buildTrees(allUsers) {
+function buildTrees(allUsers, cycleStart, cycleEnd) {
     // childrenMap: invitationCode -> [child invitationCodes]
     const childrenMap = new Map();
-    const activeSet   = new Set(); // codes of users who have deposited
+    const activeSet   = new Set(); // codes of users who deposited during the cycle
 
     for (const u of allUsers) {
-        // Only count members whose first deposit happened on/after BASE_DATE (3 Dec 2026)
-        if (!u.FirstDeposit && u.FirstDepositDate && new Date(u.FirstDepositDate) >= BASE_DATE) {
-            activeSet.add(u.InvitationCode);
+        // Only count members whose first deposit happened during this specific cycle
+        if (!u.FirstDeposit && u.FirstDepositDate) {
+            const depositDate = new Date(u.FirstDepositDate);
+            if (depositDate >= cycleStart && depositDate < cycleEnd) {
+                activeSet.add(u.InvitationCode);
+            }
         }
         if (u.ParentInv) {
             if (!childrenMap.has(u.ParentInv)) childrenMap.set(u.ParentInv, []);
@@ -95,8 +98,20 @@ export async function POST(request) {
         });
     }
 
-    // Previous cycle to settle
+    // Only settle within the first 24 hours of a new cycle to prevent
+    // retroactive payouts for users who qualify after the settlement window.
+    const hoursSinceCycleStart = (Date.now() - cycle.cycleStart.getTime()) / 3600000;
+    if (hoursSinceCycleStart > 24) {
+        return NextResponse.json({
+            status: 200,
+            message: `Settlement window closed (${Math.floor(hoursSinceCycleStart)}h into cycle ${cycle.cycleNumber + 1}). Payouts only within 24h of cycle end.`,
+            paid: 0,
+        });
+    }
+
+    // Previous cycle to settle — only members recruited during this cycle count
     const prevCycleStart = new Date(BASE_DATE.getTime() + (cycle.cycleNumber - 1) * CYCLE_MS);
+    const prevCycleEnd = cycle.cycleStart;
 
     const today = getFormattedDate();
     let totalUsersPaid = 0;
@@ -109,7 +124,7 @@ export async function POST(request) {
         // Load all users (lean = plain JS objects, faster)
         const allUsers = await USER.find({}).lean();
 
-        const { childrenMap, activeSet } = buildTrees(allUsers);
+        const { childrenMap, activeSet } = buildTrees(allUsers, prevCycleStart, prevCycleEnd);
 
         // Find users who qualify for a band salary for the previous cycle.
         // Band salary: pay only the HIGHEST qualifying tier (not accumulated sum).
